@@ -43,29 +43,47 @@ class DevotionResource extends Resource
     |--------------------------------------------------------------------------
     */
 
+    protected static function canManageDevotions(): bool
+    {
+        $role = auth()->user()?->role;
+
+        return $role === 'admin'
+            || ($role === 'devotion_admin' && \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'devotions');
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canManageDevotions();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canManageDevotions();
+    }
+
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canDelete(Model $record): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     /*
