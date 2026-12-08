@@ -384,6 +384,21 @@ class DevotionResource extends Resource
                         })
                         ->modalSubmitAction(false)
                         ->modalCancelActionLabel('Close'),
+                    Tables\Actions\Action::make('campaignHistory')
+                        ->label('Campaign History')
+                        ->icon('heroicon-o-clock')
+                        ->visible(fn (Devotion $record): bool => static::canView($record) && $record->latestDevotionCampaign !== null)
+                        ->modalHeading('Email Campaign History')
+                        ->modalWidth('5xl')
+                        ->modalContent(function (Devotion $record) {
+                            abort_unless(static::canView($record), 403);
+                            return view('filament.tables.columns.devotion-campaign-history', [
+                                'devotion' => $record,
+                                ...app(\App\Services\Email\DevotionCampaignHistory::class)->report($record),
+                            ]);
+                        })
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close'),
                     Tables\Actions\DeleteAction::make()->requiresConfirmation(),
                 ]),
             ])
