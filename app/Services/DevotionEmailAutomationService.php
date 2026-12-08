@@ -6,12 +6,21 @@ use App\Models\Devotion;
 use App\Models\EmailCampaign;
 use App\Models\EmailSetting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DevotionEmailAutomationService
 {
     public function sync(
         Devotion $devotion
     ): ?EmailCampaign {
+        return DB::transaction(function () use ($devotion): ?EmailCampaign {
+            $locked = Devotion::query()->lockForUpdate()->findOrFail($devotion->getKey());
+            return $this->syncLocked($locked);
+        });
+    }
+
+    private function syncLocked(Devotion $devotion): ?EmailCampaign
+    {
         /*
         |--------------------------------------------------------------------------
         | Global Automation Settings
@@ -36,6 +45,8 @@ class DevotionEmailAutomationService
                 'type',
                 EmailCampaign::TYPE_DEVOTION
             )
+            ->orderBy('id')
+            ->lockForUpdate()
             ->first();
 
         /*
@@ -50,15 +61,10 @@ class DevotionEmailAutomationService
 
         if (
             $campaign
-            && in_array(
-                $campaign->status,
-                [
-                    EmailCampaign::STATUS_QUEUED,
-                    EmailCampaign::STATUS_SENDING,
-                    EmailCampaign::STATUS_SENT,
-                ],
-                true
-            )
+            && (! in_array($campaign->status, [EmailCampaign::STATUS_DRAFT, EmailCampaign::STATUS_SCHEDULED], true)
+                || $campaign->sent_count > 0
+                || $campaign->failed_count > 0
+                || $campaign->sent_at !== null)
         ) {
             return $campaign->fresh();
         }
