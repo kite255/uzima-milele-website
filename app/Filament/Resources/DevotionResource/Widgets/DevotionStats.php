@@ -4,26 +4,29 @@ namespace App\Filament\Resources\DevotionResource\Widgets;
 
 use App\Filament\Resources\DevotionResource;
 use App\Models\Devotion;
-use Filament\Widgets\StatsOverviewWidget;
-use Filament\Widgets\StatsOverviewWidget\Stat;
+use Filament\Widgets\Widget;
 
-class DevotionStats extends StatsOverviewWidget
+class DevotionStats extends Widget
 {
-    protected static ?string $pollingInterval = '30s';
+    protected static string $view = 'filament.widgets.devotion-stats';
+
+    protected int | string | array $columnSpan = 'full';
 
     public static function canView(): bool
     {
         return DevotionResource::canViewAny();
     }
 
-    protected function getStats(): array
+    protected function getViewData(): array
     {
         abort_unless(static::canView(), 403);
 
         return [
-            Stat::make('Published', Devotion::query()->published()->count())->icon('heroicon-o-book-open'),
-            Stat::make('Scheduled', Devotion::query()->whereDate('published_at', '>', today())->count())->icon('heroicon-o-calendar-days'),
-            Stat::make('Drafts', Devotion::query()->whereNull('published_at')->count())->icon('heroicon-o-document-text'),
+            'stats' => [
+                ['label' => 'Published', 'count' => Devotion::query()->published()->count(), 'icon' => 'heroicon-o-book-open'],
+                ['label' => 'Scheduled', 'count' => Devotion::query()->whereDate('published_at', '>', today())->count(), 'icon' => 'heroicon-o-calendar-days'],
+                ['label' => 'Drafts', 'count' => Devotion::query()->whereNull('published_at')->count(), 'icon' => 'heroicon-o-document-text'],
+            ],
         ];
     }
 }
