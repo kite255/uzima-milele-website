@@ -118,9 +118,10 @@ class UserResource extends Resource
                             ->options([
                                 'admin' => 'Admin',
                                 'instructor' => 'Instructor',
+                        'devotion_admin' => 'Devotion Administrator',
                                 'student' => 'Student',
                             ])
-                            ->helperText('Admin can access everything. Instructor can manage assigned lessons. Student uses the learning dashboard.'),
+                            ->helperText('Admin can access everything. Devotion Administrator manages devotions only. Instructor manages assigned lessons. Student uses the learning dashboard.'),
 
                         Forms\Components\DateTimePicker::make('email_verified_at')
                             ->label('Email Verified At')
@@ -186,12 +187,14 @@ class UserResource extends Resource
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'admin' => 'Admin',
                         'instructor' => 'Instructor',
+                        'devotion_admin' => 'Devotion Administrator',
                         'student' => 'Student',
                         default => 'Unknown',
                     })
                     ->color(fn (?string $state): string => match ($state) {
                         'admin' => 'danger',
                         'instructor' => 'warning',
+                        'devotion_admin' => 'info',
                         'student' => 'success',
                         default => 'gray',
                     }),
@@ -214,6 +217,7 @@ class UserResource extends Resource
                     ->options([
                         'admin' => 'Admin',
                         'instructor' => 'Instructor',
+                        'devotion_admin' => 'Devotion Administrator',
                         'student' => 'Student',
                     ]),
 
