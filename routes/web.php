@@ -171,8 +171,8 @@ Route::get('/dashboard', function () {
         return redirect('/admin');
     }
 
-    if ($user->role === 'devotion_admin') {
-        return redirect('/devotions-workspace/devotions');
+    if (in_array($user->role, ['devotion_admin', 'staff'], true)) {
+        return redirect('/devotions-workspace');
     }
 
     if ($user->role === 'instructor') {
