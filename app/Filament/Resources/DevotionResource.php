@@ -137,8 +137,12 @@ class DevotionResource extends Resource
                         ),
 
                     DatePicker::make('published_at')
-                        ->label('Publish Date')
-                        ->required(),
+                        ->label('Publication Date')
+                        ->required(fn (?Devotion $record): bool => $record?->published_at !== null)
+                        ->helperText(fn (?Devotion $record): string => $record?->published_at !== null
+                            ? 'Today or earlier is published; a future date schedules publication. Existing dated devotions cannot be reverted to drafts here.'
+                            : 'Leave empty to save privately as a draft. Choose today to publish now, or a future date to schedule publication.')
+                        ->live(),
 
                     TimePicker::make('email_send_time')
                         ->label('Email Send Time')
