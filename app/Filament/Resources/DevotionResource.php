@@ -46,8 +46,12 @@ class DevotionResource extends Resource
     {
         $user = auth()->user();
 
+        $panel = \Filament\Facades\Filament::getCurrentPanel()?->getId();
+
         return $user?->role === 'admin'
-            || ($user?->hasStaffPermission('devotions.manage') === true && \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'devotions');
+            || ($user?->hasStaffPermission('devotions.manage') === true
+                && ($panel === 'devotions'
+                    || ($panel === 'admin' && $user->role === 'instructor')));
     }
 
     public static function canDeleteAny(): bool
@@ -290,11 +294,13 @@ class DevotionResource extends Resource
             ->columns([
                 Tables\Columns\ViewColumn::make('title')
                     ->label('Devotion')
+                    ->grow()
                     ->view('filament.tables.columns.devotion-thumbnail')
                     ->searchable(['title', 'scripture_reference'])
                     ->sortable(),
                 TextColumn::make('publication_status')
                     ->label('Status')
+                    ->width('130px')
                     ->getStateUsing(fn (Devotion $record): string => $record->publicationStatus())
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -304,6 +310,7 @@ class DevotionResource extends Resource
                     }),
                 Tables\Columns\ViewColumn::make('email_summary')
                     ->label('Email Campaign')
+                    ->width('240px')
                     ->view('filament.tables.columns.devotion-email-summary'),
             ])
             ->filters([
