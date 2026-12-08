@@ -1,19 +1,22 @@
 @php
     $url = $getRecord()->image_url;
-    $placeholder = asset('images/devotion-placeholder.svg');
 @endphp
-<div class="flex items-center gap-3 px-3 py-2">
-    <img
-        src="{{ $url ?: $placeholder }}"
-        alt="{{ $getRecord()->title }}"
-        width="44"
-        height="44"
-        loading="lazy"
-        decoding="async"
-        style="width:44px;height:44px;object-fit:cover;border-radius:8px;background:#f3f4f6;"
-        x-data
-        x-on:error.once="$el.src = @js($placeholder)"
-    />
+<div class="flex items-center gap-3 px-3 py-1">
+    <div style="position:relative;width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:#f3f4f6">
+        <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" style="position:absolute;inset:0">
+            <rect width="44" height="44" fill="#eef2f7"/>
+            <path d="M22 15c-4-3-8-3-12-2v17c4-1 8-1 12 2 4-3 8-3 12-2V13c-4-1-8-1-12 2v17" fill="none" stroke="#7890a6" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        @if ($url)
+            <img src="{{ $url }}" alt="" width="44" height="44" loading="lazy" decoding="async"
+                style="position:absolute;inset:0;width:44px;height:44px;object-fit:cover;visibility:hidden"
+                x-data
+                x-init="if ($el.complete && $el.naturalWidth > 0) $el.style.visibility = 'visible'"
+                x-on:load="$el.style.visibility = 'visible'"
+                x-on:error.once="$el.style.visibility = 'hidden'"
+            />
+        @endif
+    </div>
     <div class="min-w-0">
         <div class="font-semibold text-sm">{{ $getRecord()->title }}</div>
         @if ($getRecord()->scripture_reference)
