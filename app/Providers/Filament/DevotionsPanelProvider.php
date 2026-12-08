@@ -35,6 +35,8 @@ class DevotionsPanelProvider extends PanelProvider
             ->id('devotions')
             ->path('devotions-workspace')
             ->login()
+            ->pages([\Filament\Pages\Dashboard::class])
+            ->widgets([\Filament\Widgets\AccountWidget::class])
             ->darkMode(false)
             ->brandName('Uzima Milele')
             ->brandLogo(asset('logo.png'))
@@ -43,6 +45,12 @@ class DevotionsPanelProvider extends PanelProvider
             ->resources([
                 \App\Filament\Resources\DevotionResource::class,
                 \App\Filament\Resources\PrayerRequestResource::class,
+            ])
+            ->navigationItems([
+                NavigationItem::make('Teaching Workspace')
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn (): string => route('instructor.dashboard'))
+                    ->visible(fn (): bool => auth()->user()?->role === 'instructor'),
             ])
             ->middleware([
                 EncryptCookies::class,
