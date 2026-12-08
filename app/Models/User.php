@@ -51,7 +51,11 @@ class User extends Authenticatable implements FilamentUser
     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return in_array($this->role, ['admin', 'instructor']);
+        return match ($panel->getId()) {
+            'admin' => in_array($this->role, ['admin', 'instructor'], true),
+            'devotions' => in_array($this->role, ['admin', 'devotion_admin'], true),
+            default => false,
+        };
     }
 
     public function getFilamentName(): string
