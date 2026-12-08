@@ -40,7 +40,10 @@ class DevotionsPanelProvider extends PanelProvider
             ->brandLogo(asset('logo.png'))
             ->brandLogoHeight('3rem')
             ->colors(['primary' => Color::hex('#0083CB')])
-            ->resources([\App\Filament\Resources\DevotionResource::class])
+            ->resources([
+                \App\Filament\Resources\DevotionResource::class,
+                \App\Filament\Resources\PrayerRequestResource::class,
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
