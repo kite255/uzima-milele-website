@@ -54,4 +54,24 @@ class StaffPermissionsTest extends TestCase
         $this->assertFalse(PrayerRequestResource::canViewAny());
         $this->assertFalse(DevotionResource::canCreate());
     }
+
+    public function test_staff_and_instructors_receive_only_explicit_module_grants(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('devotions'));
+        foreach (['staff', 'instructor'] as $role) {
+            $user = new User(['role' => $role]);
+            $this->actingAs($user);
+            $this->assertTrue($user->canAccessPanel(Filament::getPanel('devotions')));
+            $this->assertFalse(DevotionResource::canCreate());
+            $this->assertFalse(PrayerRequestResource::canViewAny());
+            $user->staff_permissions = ['devotions.manage', 'prayers.manage'];
+            $this->assertTrue(DevotionResource::canCreate());
+            $this->assertTrue(PrayerRequestResource::canViewAny());
+            $this->assertFalse(UserResource::canViewAny());
+            $user->role = 'student';
+            $this->assertFalse(DevotionResource::canCreate());
+            $this->assertFalse(PrayerRequestResource::canViewAny());
+            $this->assertFalse($user->canAccessPanel(Filament::getPanel('devotions')));
+        }
+    }
 }
