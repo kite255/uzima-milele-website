@@ -10,6 +10,11 @@ class ListDevotions extends ListRecords
 {
     protected static string $resource = DevotionResource::class;
 
+    protected function getHeaderWidgets(): array
+    {
+        return [\App\Filament\Resources\DevotionResource\Widgets\DevotionStats::class];
+    }
+
     protected function getHeaderActions(): array
     {
         return [
