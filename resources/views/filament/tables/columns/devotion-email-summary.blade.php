@@ -7,11 +7,12 @@
     $status = $campaign?->status;
     $label = match ($status) {
         null => 'Not scheduled',
+        'draft' => 'Campaign Draft',
         'completed', 'sent' => $failed > 0 ? 'Completed with failures' : 'Completed',
         default => ucfirst($status),
     };
 @endphp
-<div class="px-3 py-2" style="min-width:140px">
+<div class="px-3 py-1" style="min-width:140px">
     <div class="text-sm font-medium">{{ $label }}</div>
     @if ($total > 0)
         <div class="text-xs text-gray-500">{{ number_format($sent) }} / {{ number_format($total) }} sent</div>
