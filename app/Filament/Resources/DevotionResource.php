@@ -45,10 +45,10 @@ class DevotionResource extends Resource
 
     protected static function canManageDevotions(): bool
     {
-        $role = auth()->user()?->role;
+        $user = auth()->user();
 
-        return $role === 'admin'
-            || ($role === 'devotion_admin' && \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'devotions');
+        return $user?->role === 'admin'
+            || ($user?->hasStaffPermission('devotions.manage') === true && \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'devotions');
     }
 
     public static function canDeleteAny(): bool
