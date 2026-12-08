@@ -21,6 +21,8 @@ class DevotionThumbnailTest extends TestCase
         $this->assertStringContainsString(Storage::disk('public')->url('devotions/example.jpg'), $html);
         $this->assertStringContainsString('loading="lazy"', $html);
         $this->assertStringContainsString('x-on:error.once', $html);
+        $this->assertStringContainsString('naturalWidth > 0', $html);
+        $this->assertStringContainsString('visibility:hidden', $html);
     }
 
     public function test_thumbnail_uses_placeholder_for_missing_image(): void
@@ -32,7 +34,8 @@ class DevotionThumbnailTest extends TestCase
                 'getRecord' => fn () => $record,
             ])->render();
 
-            $this->assertStringContainsString('src="'.asset('images/devotion-placeholder.svg').'"', $html);
+            $this->assertStringContainsString('<svg viewBox="0 0 44 44"', $html);
+            $this->assertStringNotContainsString('<img', $html);
         }
 
         $this->assertFileExists(public_path('images/devotion-placeholder.svg'));
