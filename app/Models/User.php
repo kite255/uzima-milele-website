@@ -38,6 +38,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'staff_permissions' => 'array',
         ];
     }
 
@@ -56,6 +57,18 @@ class User extends Authenticatable implements FilamentUser
             'devotions' => in_array($this->role, ['admin', 'devotion_admin'], true),
             default => false,
         };
+    }
+
+    public const STAFF_PERMISSIONS = [
+        'prayers.manage' => 'Manage prayer requests (including private requests and deletion)',
+    ];
+
+    public function hasStaffPermission(string $permission): bool
+    {
+        return array_key_exists($permission, self::STAFF_PERMISSIONS)
+            && ($this->role === 'admin'
+                || ($this->role === 'devotion_admin'
+                    && in_array($permission, $this->staff_permissions ?? [], true)));
     }
 
     public function getFilamentName(): string
