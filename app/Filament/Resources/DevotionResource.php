@@ -15,7 +15,6 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -285,12 +284,9 @@ class DevotionResource extends Resource
         return $table
             ->columns([
 
-                ImageColumn::make('image')
-                    ->label('Image')
-                    ->disk('public')
-                    ->height(50)
-                    ->width(50)
-                    ->square(),
+                Tables\Columns\ViewColumn::make('image')
+                    ->label('Thumbnail')
+                    ->view('filament.tables.columns.devotion-thumbnail'),
 
                 TextColumn::make('title')
                     ->label('Title')
