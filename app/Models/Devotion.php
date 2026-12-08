@@ -40,6 +40,22 @@ class Devotion extends Model
     |--------------------------------------------------------------------------
     */
 
+    public function latestDevotionCampaign(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(EmailCampaign::class)
+            ->ofMany(['id' => 'max'], fn ($query) => $query
+                ->where('type', EmailCampaign::TYPE_DEVOTION));
+    }
+
+    public function publicationStatus(): string
+    {
+        return match (true) {
+            $this->published_at === null => 'Draft',
+            $this->published_at->gt(today()) => 'Scheduled',
+            default => 'Published',
+        };
+    }
+
     public function emailCampaigns(): HasMany
     {
         return $this->hasMany(
