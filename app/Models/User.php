@@ -54,12 +54,15 @@ class User extends Authenticatable implements FilamentUser
     {
         return match ($panel->getId()) {
             'admin' => in_array($this->role, ['admin', 'instructor'], true),
-            'devotions' => in_array($this->role, ['admin', 'devotion_admin'], true),
+            'devotions' => in_array($this->role, ['admin', 'devotion_admin', 'instructor', 'staff'], true),
             default => false,
         };
     }
 
+    public const ASSIGNABLE_STAFF_ROLES = ['devotion_admin', 'instructor', 'staff'];
+
     public const STAFF_PERMISSIONS = [
+        'devotions.manage' => 'Manage and publish devotions',
         'prayers.manage' => 'Manage prayer requests (including private requests and deletion)',
     ];
 
@@ -67,8 +70,20 @@ class User extends Authenticatable implements FilamentUser
     {
         return array_key_exists($permission, self::STAFF_PERMISSIONS)
             && ($this->role === 'admin'
-                || ($this->role === 'devotion_admin'
+                || ($this->role === 'devotion_admin' && $permission === 'devotions.manage')
+                || (in_array($this->role, self::ASSIGNABLE_STAFF_ROLES, true)
                     && in_array($permission, $this->staff_permissions ?? [], true)));
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if (! in_array($user->role, self::ASSIGNABLE_STAFF_ROLES, true)) {
+                if ($user->staff_permissions !== null) {
+                    $user->staff_permissions = [];
+                }
+            }
+        });
     }
 
     public function getFilamentName(): string
