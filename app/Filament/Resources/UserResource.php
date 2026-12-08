@@ -115,6 +115,7 @@ class UserResource extends Resource
                             ->label('User Role')
                             ->required()
                             ->default('student')
+                            ->live()
                             ->options([
                                 'admin' => 'Admin',
                                 'instructor' => 'Instructor',
@@ -130,6 +131,16 @@ class UserResource extends Resource
 
                     ])
                     ->columns(2),
+
+                Forms\Components\Section::make('Individual Permissions')
+                    ->description('Grant access to this user without changing their role.')
+                    ->visible(fn (Forms\Get $get): bool => $get('role') === 'instructor')
+                    ->schema([
+                        Forms\Components\Toggle::make('individual_devotion_access')
+                            ->label('Manage Devotions')
+                            ->default(false)
+                            ->helperText('View, create, edit, delete, publish and schedule devotions.'),
+                    ]),
 
                 Forms\Components\Section::make('Password')
                     ->description('Set password for new users or update password for existing users.')
@@ -253,8 +264,9 @@ class UserResource extends Resource
                     ->visible(fn (User $record): bool => $record->role !== 'student')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
-                        $record->update([
+                        app(\App\Services\IndividualDevotionPermissionService::class)->save($record, [
                             'role' => 'student',
+                            'individual_devotion_access' => false,
                         ]);
 
                         Notification::make()
@@ -271,8 +283,9 @@ class UserResource extends Resource
                     ->visible(fn (User $record): bool => $record->role !== 'instructor')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
-                        $record->update([
+                        app(\App\Services\IndividualDevotionPermissionService::class)->save($record, [
                             'role' => 'instructor',
+                            'individual_devotion_access' => false,
                         ]);
 
                         Notification::make()
@@ -290,7 +303,7 @@ class UserResource extends Resource
                     ->form([
                         Forms\Components\CheckboxList::make('permissions')
                             ->label('Additional privileges')
-                            ->options(User::STAFF_PERMISSIONS)
+                            ->options(['prayers.manage' => User::STAFF_PERMISSIONS['prayers.manage']])
                             ->helperText('Devotions access is included in the Devotion Administrator role. Grant prayer access only to trusted staff.'),
                     ])
                     ->requiresConfirmation()
@@ -301,7 +314,7 @@ class UserResource extends Resource
                             $subject = User::query()->lockForUpdate()->findOrFail($record->id);
                             abort_unless($subject->role === 'devotion_admin', 403);
                             $before = $subject->staff_permissions ?? [];
-                            $after = array_values(array_intersect(array_keys(User::STAFF_PERMISSIONS), $data['permissions'] ?? []));
+                            $after = array_values(array_intersect(['prayers.manage'], $data['permissions'] ?? []));
                             if ($before === $after) {
                                 return;
                             }

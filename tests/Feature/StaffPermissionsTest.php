@@ -54,4 +54,30 @@ class StaffPermissionsTest extends TestCase
         $this->assertFalse(PrayerRequestResource::canViewAny());
         $this->assertFalse(DevotionResource::canCreate());
     }
+
+    public function test_individual_devotion_grant_does_not_change_instructor_role(): void
+    {
+        $granted = new User(['role' => 'instructor']);
+        $granted->staff_permissions = ['devotions.manage'];
+        $denied = new User(['role' => 'instructor']);
+        $panel = Filament::getPanel('devotions');
+
+        $this->assertTrue($granted->canAccessPanel($panel));
+        $this->assertFalse($denied->canAccessPanel($panel));
+        $this->assertTrue($granted->canAccessPanel(Filament::getPanel('admin')));
+        Filament::setCurrentPanel($panel);
+        $this->actingAs($granted);
+        $this->assertTrue(DevotionResource::canCreate());
+        $this->assertFalse(PrayerRequestResource::canViewAny());
+        $this->assertFalse(UserResource::canViewAny());
+        $this->assertSame('instructor', $granted->role);
+        $granted->staff_permissions = [];
+        $this->assertFalse(DevotionResource::canCreate());
+        $this->assertFalse($granted->canAccessPanel($panel));
+        $this->actingAs($denied);
+        $this->assertFalse(DevotionResource::canCreate());
+        $denied->role = 'student';
+        $denied->staff_permissions = ['devotions.manage'];
+        $this->assertFalse($denied->canAccessPanel($panel));
+    }
 }

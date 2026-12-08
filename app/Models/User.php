@@ -54,21 +54,37 @@ class User extends Authenticatable implements FilamentUser
     {
         return match ($panel->getId()) {
             'admin' => in_array($this->role, ['admin', 'instructor'], true),
-            'devotions' => in_array($this->role, ['admin', 'devotion_admin'], true),
+            'devotions' => $this->hasStaffPermission('devotions.manage'),
             default => false,
         };
     }
 
     public const STAFF_PERMISSIONS = [
+        'devotions.manage' => 'Manage and publish devotions',
         'prayers.manage' => 'Manage prayer requests (including private requests and deletion)',
     ];
 
     public function hasStaffPermission(string $permission): bool
     {
+        if ($permission === 'devotions.manage') {
+            return in_array($this->role, ['admin', 'devotion_admin'], true)
+                || ($this->role === 'instructor'
+                    && in_array($permission, $this->staff_permissions ?? [], true));
+        }
+
         return array_key_exists($permission, self::STAFF_PERMISSIONS)
             && ($this->role === 'admin'
                 || ($this->role === 'devotion_admin'
                     && in_array($permission, $this->staff_permissions ?? [], true)));
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('role') && $user->role === 'student' && $user->staff_permissions !== null) {
+                $user->staff_permissions = [];
+            }
+        });
     }
 
     public function getFilamentName(): string

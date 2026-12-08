@@ -81,6 +81,13 @@ class AdminPanelProvider extends PanelProvider
             |
             */
             ->navigationItems([
+                NavigationItem::make('Devotions')
+                    ->group('Content Management')
+                    ->icon('heroicon-o-book-open')
+                    ->url(fn (): string => \App\Filament\Resources\DevotionResource::getUrl('index', panel: 'devotions'))
+                    ->visible(fn (): bool => auth()->user()?->role === 'instructor'
+                        && auth()->user()?->hasStaffPermission('devotions.manage') === true),
+
                 NavigationItem::make('Instructor Hub')
                     ->icon('heroicon-o-academic-cap')
                     ->url(
