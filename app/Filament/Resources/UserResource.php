@@ -115,13 +115,15 @@ class UserResource extends Resource
                             ->label('User Role')
                             ->required()
                             ->default('student')
+                            ->live()
                             ->options([
                                 'admin' => 'Admin',
                                 'instructor' => 'Instructor',
                         'devotion_admin' => 'Devotion Administrator',
+                        'staff' => 'Staff',
                                 'student' => 'Student',
                             ])
-                            ->helperText('Admin can access everything. Devotion Administrator manages devotions only. Instructor manages assigned lessons. Student uses the learning dashboard.'),
+                            ->helperText('Admin has full access. Staff roles may receive additional module permissions. Students cannot receive administrative privileges.'),
 
                         Forms\Components\DateTimePicker::make('email_verified_at')
                             ->label('Email Verified At')
@@ -130,6 +132,18 @@ class UserResource extends Resource
 
                     ])
                     ->columns(2),
+
+                Forms\Components\Section::make('Roles & Permissions')
+                    ->description('Select additional authorized modules. Existing role privileges remain in effect.')
+                    ->visible(fn (Forms\Get $get): bool => in_array($get('role'), User::ASSIGNABLE_STAFF_ROLES, true))
+                    ->schema([
+                        Forms\Components\CheckboxList::make('staff_permissions')
+                            ->label('Additional module permissions')
+                            ->options(User::STAFF_PERMISSIONS)
+                            ->default([])
+                            ->columns(2)
+                            ->helperText('Devotion Administrators already have Devotions access. Prayer access includes confidential requests and deletion.'),
+                    ]),
 
                 Forms\Components\Section::make('Password')
                     ->description('Set password for new users or update password for existing users.')
@@ -188,6 +202,7 @@ class UserResource extends Resource
                         'admin' => 'Admin',
                         'instructor' => 'Instructor',
                         'devotion_admin' => 'Devotion Administrator',
+                        'staff' => 'Staff',
                         'student' => 'Student',
                         default => 'Unknown',
                     })
@@ -195,6 +210,7 @@ class UserResource extends Resource
                         'admin' => 'danger',
                         'instructor' => 'warning',
                         'devotion_admin' => 'info',
+                        'staff' => 'info',
                         'student' => 'success',
                         default => 'gray',
                     }),
@@ -218,6 +234,7 @@ class UserResource extends Resource
                         'admin' => 'Admin',
                         'instructor' => 'Instructor',
                         'devotion_admin' => 'Devotion Administrator',
+                        'staff' => 'Staff',
                         'student' => 'Student',
                     ]),
 
@@ -227,6 +244,7 @@ class UserResource extends Resource
 
             ])
             ->actions([
+                Tables\Actions\ActionGroup::make([
 
                 Tables\Actions\Action::make('verifyEmail')
                     ->label('Verify Email')
@@ -246,84 +264,13 @@ class UserResource extends Resource
                             ->send();
                     }),
 
-                Tables\Actions\Action::make('makeStudent')
-                    ->label('Make Student')
-                    ->icon('heroicon-o-user')
-                    ->color('success')
-                    ->visible(fn (User $record): bool => $record->role !== 'student')
-                    ->requiresConfirmation()
-                    ->action(function (User $record): void {
-                        $record->update([
-                            'role' => 'student',
-                        ]);
-
-                        Notification::make()
-                            ->title('Role updated')
-                            ->body("{$record->name} is now a student.")
-                            ->success()
-                            ->send();
-                    }),
-
-                Tables\Actions\Action::make('makeInstructor')
-                    ->label('Make Instructor')
-                    ->icon('heroicon-o-academic-cap')
-                    ->color('warning')
-                    ->visible(fn (User $record): bool => $record->role !== 'instructor')
-                    ->requiresConfirmation()
-                    ->action(function (User $record): void {
-                        $record->update([
-                            'role' => 'instructor',
-                        ]);
-
-                        Notification::make()
-                            ->title('Role updated')
-                            ->body("{$record->name} is now an instructor.")
-                            ->success()
-                            ->send();
-                    }),
-
-                Tables\Actions\Action::make('staffPermissions')
-                    ->label('Permissions')
-                    ->icon('heroicon-o-key')
-                    ->visible(fn (User $record): bool => auth()->user()?->role === 'admin' && $record->role === 'devotion_admin' && $record->id !== auth()->id())
-                    ->fillForm(fn (User $record): array => ['permissions' => $record->staff_permissions ?? []])
-                    ->form([
-                        Forms\Components\CheckboxList::make('permissions')
-                            ->label('Additional privileges')
-                            ->options(User::STAFF_PERMISSIONS)
-                            ->helperText('Devotions access is included in the Devotion Administrator role. Grant prayer access only to trusted staff.'),
-                    ])
-                    ->requiresConfirmation()
-                    ->action(function (User $record, array $data): void {
-                        abort_unless(auth()->user()?->role === 'admin', 403);
-                        abort_if($record->id === auth()->id(), 403);
-                        \Illuminate\Support\Facades\DB::transaction(function () use ($record, $data): void {
-                            $subject = User::query()->lockForUpdate()->findOrFail($record->id);
-                            abort_unless($subject->role === 'devotion_admin', 403);
-                            $before = $subject->staff_permissions ?? [];
-                            $after = array_values(array_intersect(array_keys(User::STAFF_PERMISSIONS), $data['permissions'] ?? []));
-                            if ($before === $after) {
-                                return;
-                            }
-                            $subject->staff_permissions = $after;
-                            $subject->save();
-                            \Illuminate\Support\Facades\DB::table('staff_permission_audits')->insert([
-                                'actor_id' => auth()->id(),
-                                'subject_id' => $subject->id,
-                                'before' => json_encode($before, JSON_THROW_ON_ERROR),
-                                'after' => json_encode($after, JSON_THROW_ON_ERROR),
-                                'created_at' => now(),
-                            ]);
-                        });
-                        Notification::make()->title('Permissions updated')->success()->send();
-                    }),
-
                 Tables\Actions\EditAction::make(),
 
                 Tables\Actions\DeleteAction::make()
                     ->visible(fn (User $record): bool => $record->id !== auth()->id())
                     ->requiresConfirmation(),
 
+                ]),
             ])
             ->bulkActions([
 
