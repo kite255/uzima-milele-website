@@ -1,6 +1,5 @@
 @php
     $url = $getRecord()->image_url;
-    $placeholder = asset('images/devotion-placeholder.svg');
 @endphp
 <div class="flex items-center gap-3 px-3 py-1">
     <div style="position:relative;width:44px;height:44px;flex:none;border-radius:8px;overflow:hidden;background:#f3f4f6">
