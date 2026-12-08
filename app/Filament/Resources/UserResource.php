@@ -282,6 +282,42 @@ class UserResource extends Resource
                             ->send();
                     }),
 
+                Tables\Actions\Action::make('staffPermissions')
+                    ->label('Permissions')
+                    ->icon('heroicon-o-key')
+                    ->visible(fn (User $record): bool => auth()->user()?->role === 'admin' && $record->role === 'devotion_admin' && $record->id !== auth()->id())
+                    ->fillForm(fn (User $record): array => ['permissions' => $record->staff_permissions ?? []])
+                    ->form([
+                        Forms\Components\CheckboxList::make('permissions')
+                            ->label('Additional privileges')
+                            ->options(User::STAFF_PERMISSIONS)
+                            ->helperText('Devotions access is included in the Devotion Administrator role. Grant prayer access only to trusted staff.'),
+                    ])
+                    ->requiresConfirmation()
+                    ->action(function (User $record, array $data): void {
+                        abort_unless(auth()->user()?->role === 'admin', 403);
+                        abort_if($record->id === auth()->id(), 403);
+                        \Illuminate\Support\Facades\DB::transaction(function () use ($record, $data): void {
+                            $subject = User::query()->lockForUpdate()->findOrFail($record->id);
+                            abort_unless($subject->role === 'devotion_admin', 403);
+                            $before = $subject->staff_permissions ?? [];
+                            $after = array_values(array_intersect(array_keys(User::STAFF_PERMISSIONS), $data['permissions'] ?? []));
+                            if ($before === $after) {
+                                return;
+                            }
+                            $subject->staff_permissions = $after;
+                            $subject->save();
+                            \Illuminate\Support\Facades\DB::table('staff_permission_audits')->insert([
+                                'actor_id' => auth()->id(),
+                                'subject_id' => $subject->id,
+                                'before' => json_encode($before, JSON_THROW_ON_ERROR),
+                                'after' => json_encode($after, JSON_THROW_ON_ERROR),
+                                'created_at' => now(),
+                            ]);
+                        });
+                        Notification::make()->title('Permissions updated')->success()->send();
+                    }),
+
                 Tables\Actions\EditAction::make(),
 
                 Tables\Actions\DeleteAction::make()

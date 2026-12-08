@@ -24,7 +24,41 @@ class PrayerRequestResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canViewAny();
+    }
+
+    public static function canViewAny(): bool
+    {
+        $user = auth()->user();
+
+        return $user?->role === 'admin'
+            || ($user?->hasStaffPermission('prayers.manage') === true
+                && \Filament\Facades\Filament::getCurrentPanel()?->getId() === 'devotions');
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canView(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canViewAny();
     }
 
     public static function form(Form $form): Form
@@ -121,9 +155,10 @@ class PrayerRequestResource extends Resource
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->action(fn (PrayerRequest $record) => $record->update([
-                        'status' => 'prayed',
-                    ]))
+                    ->action(function (PrayerRequest $record): void {
+                        abort_unless(static::canEdit($record), 403);
+                        $record->update(['status' => 'prayed']);
+                    })
                     ->visible(fn (PrayerRequest $record) => $record->status !== 'prayed'),
 
                 Tables\Actions\Action::make('close')
@@ -131,9 +166,10 @@ class PrayerRequestResource extends Resource
                     ->icon('heroicon-o-x-circle')
                     ->color('gray')
                     ->requiresConfirmation()
-                    ->action(fn (PrayerRequest $record) => $record->update([
-                        'status' => 'closed',
-                    ]))
+                    ->action(function (PrayerRequest $record): void {
+                        abort_unless(static::canEdit($record), 403);
+                        $record->update(['status' => 'closed']);
+                    })
                     ->visible(fn (PrayerRequest $record) => $record->status !== 'closed'),
             ])
             ->bulkActions([
