@@ -351,4 +351,33 @@ class DevotionEmailAutomationTest extends TestCase
             ]
         );
     }
+
+    public function test_protected_campaign_states_are_not_reset_when_devotion_is_edited(): void
+    {
+        Queue::fake();
+        $this->createActiveSubscriber();
+        $this->configureAutomation();
+        $service = app(DevotionEmailAutomationService::class);
+
+        foreach (['completed', 'paused', 'failed', 'cancelled', 'queued', 'sending'] as $status) {
+            $devotion = Devotion::query()->create([
+                'title' => 'Protection '.$status,
+                'slug' => 'protection-'.$status,
+                'content' => '<p>Test content</p>',
+                'published_at' => today()->addDays(3),
+                'email_send_time' => '06:00',
+            ]);
+            $campaign = $service->sync($devotion);
+            $campaign->update(['status' => $status]);
+            $original = $campaign->fresh();
+            $devotion->update(['title' => 'Edited '.$status, 'email_send_time' => '08:30']);
+            $result = $service->sync($devotion);
+
+            $this->assertSame($original->id, $result->id);
+            $this->assertSame($status, $result->status);
+            $this->assertSame($original->subject, $result->subject);
+            $this->assertSame($original->scheduled_at?->toDateTimeString(), $result->scheduled_at?->toDateTimeString());
+            $this->assertSame(1, $devotion->emailCampaigns()->count());
+        }
+    }
 }

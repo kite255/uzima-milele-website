@@ -320,6 +320,11 @@ class EmailCampaignService
                     return false;
                 }
 
+                if ($campaign->isDevotion() && ! $campaign->devotion()->whereNotNull('published_at')->exists()) {
+                    $campaign->update(['status' => EmailCampaign::STATUS_CANCELLED, 'cancelled_at' => now()]);
+                    return false;
+                }
+
                 $pendingCount =
                     $campaign
                         ->recipients()
@@ -539,6 +544,12 @@ class EmailCampaignService
         }
 
         if ($campaign->isDevotion()) {
+            if (! $campaign->devotion()->whereNotNull('published_at')->exists()) {
+                throw ValidationException::withMessages([
+                    'devotion_id' => 'Tafakari ya rasimu haiwezi kutumwa.',
+                ]);
+            }
+
             if (
                 blank(
                     $campaign->devotion_id

@@ -49,6 +49,12 @@ class CampaignSendingService
                 return;
             }
 
+            if ($campaign->isDevotion() && $campaign->devotion?->published_at === null) {
+                $campaign->update(['status' => EmailCampaign::STATUS_CANCELLED, 'cancelled_at' => now()]);
+                $this->audit($campaign, 'cancelled', ['reason' => 'unpublished_devotion']);
+                return;
+            }
+
             if ($campaign->status === EmailCampaign::STATUS_QUEUED) {
                 $campaign->update([
                     'status' => EmailCampaign::STATUS_SENDING,
