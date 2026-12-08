@@ -27,6 +27,11 @@ class DevotionEmailAutomationService
         |--------------------------------------------------------------------------
         */
 
+        // A new unpublished draft must not create an automatic campaign.
+        if ($devotion->published_at === null) {
+            return null;
+        }
+
         $settings = EmailSetting::current();
 
         if (! $settings->auto_schedule_devotions) {
