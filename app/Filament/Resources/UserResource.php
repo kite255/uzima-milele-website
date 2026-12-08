@@ -264,8 +264,9 @@ class UserResource extends Resource
                     ->visible(fn (User $record): bool => $record->role !== 'student')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
-                        $record->update([
+                        app(\App\Services\IndividualDevotionPermissionService::class)->save($record, [
                             'role' => 'student',
+                            'individual_devotion_access' => false,
                         ]);
 
                         Notification::make()
@@ -282,8 +283,9 @@ class UserResource extends Resource
                     ->visible(fn (User $record): bool => $record->role !== 'instructor')
                     ->requiresConfirmation()
                     ->action(function (User $record): void {
-                        $record->update([
+                        app(\App\Services\IndividualDevotionPermissionService::class)->save($record, [
                             'role' => 'instructor',
+                            'individual_devotion_access' => false,
                         ]);
 
                         Notification::make()
