@@ -35,12 +35,10 @@ class AppServiceProvider extends ServiceProvider
             $security = app(\App\Services\SessionSecurity::class);
             $security->start(request(), $event->user);
 
-            if ($security->isStaff($event->user)) {
-                $guard = \Illuminate\Support\Facades\Auth::guard('web');
-                \Illuminate\Support\Facades\Cookie::queue(
-                    \Illuminate\Support\Facades\Cookie::forget($guard->getRecallerName())
-                );
-            }
+            $guard = \Illuminate\Support\Facades\Auth::guard('web');
+            \Illuminate\Support\Facades\Cookie::queue(
+                \Illuminate\Support\Facades\Cookie::forget($guard->getRecallerName())
+            );
         });
 
         $this->loadRoutesFrom(
