@@ -34,7 +34,7 @@ class DevotionsPanelProvider extends PanelProvider
         return $panel
             ->id('devotions')
             ->path('devotions-workspace')
-            ->login(Login::class)
+            ->login(\App\Filament\Pages\Auth\SessionOnlyLogin::class)
             ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('partials.session-security'))
             ->darkMode(false)
             ->brandName('Uzima Milele')
