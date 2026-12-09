@@ -34,7 +34,8 @@ class DevotionsPanelProvider extends PanelProvider
         return $panel
             ->id('devotions')
             ->path('devotions-workspace')
-            ->login()
+            ->login(\App\Filament\Pages\Auth\SessionOnlyLogin::class)
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('partials.session-security'))
             ->darkMode(false)
             ->brandName('Uzima Milele')
             ->brandLogo(asset('logo.png'))
@@ -48,6 +49,7 @@ class DevotionsPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                \App\Http\Middleware\EnforceSessionSecurity::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
