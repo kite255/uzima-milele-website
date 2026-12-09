@@ -26,6 +26,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event): void {
+            if (! config('session_security.enabled') || $event->guard !== 'web'
+                || ! request()->hasSession() || ! $event->user instanceof \App\Models\User) {
+                return;
+            }
+
+            $security = app(\App\Services\SessionSecurity::class);
+            $security->start(request(), $event->user);
+
+            if ($security->isStaff($event->user)) {
+                $guard = \Illuminate\Support\Facades\Auth::guard('web');
+                \Illuminate\Support\Facades\Cookie::queue(
+                    \Illuminate\Support\Facades\Cookie::forget($guard->getRecallerName())
+                );
+            }
+        });
+
         $this->loadRoutesFrom(
             base_path('routes/instructor-enrollment-links.php')
         );
