@@ -52,10 +52,6 @@
                         Jiandikishe kupokea tafakari na taarifa kutoka Uzima Milele.
                     </p>
 
-                    <p class="mt-3 text-xs leading-relaxed text-white/55">
-                        Unaweza kubadilisha mapendeleo yako au kujiondoa wakati wowote
-                        kupitia kiungo kilicho kwenye barua pepe.
-                    </p>
                 </div>
 
                 <form
