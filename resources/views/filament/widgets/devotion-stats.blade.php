@@ -1,4 +1,21 @@
 <x-filament-widgets::widget>
+    <style>
+        .fi-page:has(.uzima-devotion-stats) .fi-tabs {
+            margin-inline: 0;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        @media (max-width: 767px) {
+            .fi-page:has(.uzima-devotion-stats) .fi-tabs {
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .fi-page:has(.uzima-devotion-stats) .fi-tabs-item {
+                flex-shrink: 0;
+                min-height: 44px;
+            }
+        }
+    </style>
     <div wire:poll.30s class="uzima-devotion-stats" style="min-width:0">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px">
             @foreach ($stats as $stat)
