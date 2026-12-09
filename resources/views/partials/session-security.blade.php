@@ -28,6 +28,7 @@
         const root = document.getElementById('uzima-session-security');
         if (!root || root.dataset.initialized) return;
         root.dataset.initialized = '1';
+        if (typeof HTMLDialogElement === 'undefined' || typeof root.querySelector('dialog').show !== 'function') return;
         const dialog = root.querySelector('dialog');
         const countdown = root.querySelector('#uzima-session-countdown');
         const message = root.querySelector('#uzima-session-message');
@@ -124,7 +125,7 @@
         }
 
         function activity(event) {
-            if (!event.isTrusted || document.hidden || dialog.open || stopped) return;
+            if (!event.isTrusted || document.hidden || dialog.open || stopped || busy) return;
             if (Date.now() - lastTouch < 30000) return;
             lastTouch = Date.now();
             call('activity');
