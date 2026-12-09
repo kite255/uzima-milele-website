@@ -22,6 +22,5 @@
         @if ($getRecord()->scripture_reference)
             <div class="text-xs text-gray-500">{{ $getRecord()->scripture_reference }}</div>
         @endif
-        <div class="text-xs text-gray-500">{{ $getRecord()->published_at?->format('d M, Y') ?? 'No publication date' }}</div>
     </div>
 </div>
