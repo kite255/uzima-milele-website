@@ -26,7 +26,7 @@ class EnforceSessionSecurity
 
         $security = app(SessionSecurity::class);
 
-        if (($security->isStaff($user) && $guard->viaRemember())
+        if ($guard->viaRemember()
             || $security->status($request, $user)['remaining_seconds'] <= 0) {
             $login = $security->loginUrl($request, $user);
             $security->logout($request);
