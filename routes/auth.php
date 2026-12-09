@@ -37,6 +37,13 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('session-security/status', [\App\Http\Controllers\Auth\SessionSecurityController::class, 'status'])
+        ->name('session-security.status');
+    Route::post('session-security/activity', [\App\Http\Controllers\Auth\SessionSecurityController::class, 'activity'])
+        ->name('session-security.activity');
+    Route::post('session-security/logout', [\App\Http\Controllers\Auth\SessionSecurityController::class, 'logout'])
+        ->name('session-security.logout');
+
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 
