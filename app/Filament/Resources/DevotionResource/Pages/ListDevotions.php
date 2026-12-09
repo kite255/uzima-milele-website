@@ -9,6 +9,7 @@ use Filament\Actions;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Filament\Tables\Table;
 use Livewire\Attributes\Url;
 
 class ListDevotions extends ListRecords
@@ -58,12 +59,20 @@ class ListDevotions extends ListRecords
             'published' => Tab::make('Published')->badge((int) $counts->published)
                 ->modifyQueryUsing(fn (Builder $query) => $query->published()),
             'scheduled' => Tab::make('Scheduled')->badge((int) $counts->scheduled)
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereDate('published_at', '>', today())->orderBy('published_at')->orderBy('id')),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereDate('published_at', '>', today())),
             'drafts' => Tab::make('Drafts')->badge((int) $counts->drafts)
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('published_at')),
-            'recent' => Tab::make('Recently Created')
-                ->modifyQueryUsing(fn (Builder $query) => $query->orderByDesc('id')),
+            'recent' => Tab::make('Recently Created'),
         ];
+    }
+
+    public function table(Table $table): Table
+    {
+        return parent::table($table)->defaultSort(fn (Builder $query): Builder => match ($this->activeTab) {
+            'scheduled' => $query->orderBy('published_at')->orderBy('id'),
+            'recent' => $query->orderByDesc('id'),
+            default => $query->orderByDesc('published_at')->orderByDesc('id'),
+        });
     }
 
     protected function getHeaderWidgets(): array
