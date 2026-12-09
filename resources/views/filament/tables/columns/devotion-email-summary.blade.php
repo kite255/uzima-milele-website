@@ -1,5 +1,6 @@
 @php
     $campaign = $getRecord()->latestDevotionCampaign;
+    $compact = $compact ?? false;
     $total = (int) ($campaign?->total_recipients ?? 0);
     $sent = (int) ($campaign?->sent_count ?? 0);
     $failed = (int) ($campaign?->failed_count ?? 0);
@@ -13,8 +14,11 @@
         default => ucfirst($status),
     };
 @endphp
-<div class="px-3 py-1" style="min-width:140px">
-    <div class="text-sm font-medium {{ $tone }}">{{ $label }}</div>
+<div @class(['px-3 py-1' => ! $compact]) style="min-width:0;white-space:normal;overflow-wrap:anywhere">
+    @if ($compact)
+        <span class="text-xs text-gray-500">Email campaign</span>
+    @endif
+    <div class="{{ $compact ? 'text-xs' : 'text-sm' }} font-medium {{ $tone }}">{{ $label }}</div>
     @if ($total > 0)
         <div class="text-xs text-gray-500">{{ number_format($sent) }} / {{ number_format($total) }} sent</div>
         <div style="height:4px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:5px">
