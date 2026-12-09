@@ -30,6 +30,27 @@ class AppServiceProvider extends ServiceProvider
         // Other upload fields retain their own configured validation limits.
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:153600']]);
 
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event): void {
+            if (! config('session_security.enabled') || $event->guard !== 'web'
+                || ! request()->hasSession() || ! $event->user instanceof \App\Models\User) {
+                return;
+            }
+
+            $security = app(\App\Services\SessionSecurity::class);
+            $security->start(request(), $event->user);
+
+            $guard = \Illuminate\Support\Facades\Auth::guard('web');
+            \Illuminate\Support\Facades\Cookie::queue(
+                \Illuminate\Support\Facades\Cookie::forget($guard->getRecallerName())
+            );
+        });
+
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, function ($event): void {
+            if (config('session_security.enabled') && $event->guard === 'web' && request()->hasSession()) {
+                app(\App\Services\SessionSecurity::class)->revoke(request());
+            }
+        });
+
         $this->loadRoutesFrom(
             base_path('routes/instructor-enrollment-links.php')
         );
