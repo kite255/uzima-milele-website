@@ -20,6 +20,12 @@ class ListDevotions extends ListRecords
 
     public function mount(): void
     {
+        $requestedTab = request()->query('activeTab');
+
+        if (is_string($requestedTab)) {
+            $this->activeTab = $requestedTab;
+        }
+
         parent::mount();
 
         $this->activeTab = $this->normalizeTab($this->activeTab);
