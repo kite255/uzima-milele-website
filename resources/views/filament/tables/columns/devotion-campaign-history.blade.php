@@ -1,9 +1,9 @@
-<div class="space-y-4">
+<div class="space-y-4" style="min-width:0;overflow-wrap:anywhere">
     <div>
         <h3 class="font-semibold">{{ $devotion->title }}</h3>
         <p class="text-sm text-gray-500">All devotion campaigns · aggregate sending records</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:12px">
         @foreach (['Campaigns' => $totals->campaigns, 'Recipient entries' => $totals->recipients, 'Sent' => $totals->sent, 'Failed' => $totals->failed] as $label => $value)
             <div class="rounded-lg border p-3">
                 <div class="text-sm text-gray-500">{{ $label }}</div>
@@ -11,8 +11,8 @@
             </div>
         @endforeach
     </div>
-    <div style="overflow-x:auto">
-        <table class="w-full text-sm text-left">
+    <div style="max-width:100%;overflow-x:auto" tabindex="0" role="region" aria-label="Campaign history table, scroll horizontally">
+        <table class="w-full text-sm text-left" style="min-width:700px">
             <thead class="border-b">
                 <tr>
                     @foreach (['Campaign', 'Status', 'Recipients', 'Sent', 'Failed', 'Pending', 'Suppressed', 'Opens', 'Clicks'] as $heading)
