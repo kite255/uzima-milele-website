@@ -15,7 +15,6 @@ use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -43,29 +42,51 @@ class DevotionResource extends Resource
     |--------------------------------------------------------------------------
     */
 
+    protected static function canManageDevotions(): bool
+    {
+        $user = auth()->user();
+
+        $panel = \Filament\Facades\Filament::getCurrentPanel()?->getId();
+
+        return $user?->role === 'admin'
+            || ($user?->hasStaffPermission('devotions.manage') === true
+                && ($panel === 'devotions'
+                    || ($panel === 'admin' && $user->role === 'instructor')));
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canManageDevotions();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canManageDevotions();
+    }
+
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     public static function canDelete(Model $record): bool
     {
-        return auth()->user()?->role === 'admin';
+        return static::canManageDevotions();
     }
 
     /*
@@ -120,8 +141,12 @@ class DevotionResource extends Resource
                         ),
 
                     DatePicker::make('published_at')
-                        ->label('Publish Date')
-                        ->required(),
+                        ->label('Publication Date')
+                        ->required(fn (?Devotion $record): bool => $record?->published_at !== null)
+                        ->helperText(fn (?Devotion $record): string => $record?->published_at !== null
+                            ? 'Today or earlier is published; a future date schedules publication. Existing dated devotions cannot be reverted to drafts here.'
+                            : 'Leave empty to save privately as a draft. Choose today to publish now, or a future date to schedule publication.')
+                        ->live(),
 
                     TimePicker::make('email_send_time')
                         ->label('Email Send Time')
@@ -265,66 +290,126 @@ class DevotionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with('latestDevotionCampaign'))
             ->columns([
-
-                ImageColumn::make('image')
-                    ->label('Image')
-                    ->disk('public')
-                    ->height(50)
-                    ->width(50)
-                    ->square(),
-
-                TextColumn::make('title')
-                    ->label('Title')
-                    ->searchable()
-                    ->sortable()
-                    ->weight('bold')
-                    ->wrap(),
-
-                TextColumn::make('scripture_reference')
-                    ->label('Scripture')
-                    ->searchable()
-                    ->placeholder('—')
-                    ->toggleable(),
-
-                TextColumn::make('slug')
-                    ->label('Slug')
-                    ->searchable()
-                    ->toggleable(
-                        isToggledHiddenByDefault: true
-                    ),
-
-                TextColumn::make('published_at')
-                    ->label('Publish Date')
-                    ->date('d M, Y')
+                Tables\Columns\ViewColumn::make('title')
+                    ->label('Devotion')
+                    ->grow()
+                    ->view('filament.tables.columns.devotion-thumbnail')
+                    ->searchable(['title', 'scripture_reference'])
                     ->sortable(),
-
-                TextColumn::make('email_send_time')
-                    ->label('Email Send Time')
-                    ->placeholder('—')
-                    ->toggleable(),
-
-                TextColumn::make('created_at')
-                    ->label('Created')
-                    ->dateTime('d M, Y')
-                    ->sortable()
-                    ->toggleable(
-                        isToggledHiddenByDefault: true
-                    ),
+                TextColumn::make('publication_status')
+                    ->label('Status')
+                    ->width('130px')
+                    ->getStateUsing(fn (Devotion $record): string => $record->publicationStatus())
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'Published' => 'success',
+                        'Scheduled' => 'info',
+                        default => 'gray',
+                    }),
+                Tables\Columns\ViewColumn::make('email_summary')
+                    ->label('Email Campaign')
+                    ->width('240px')
+                    ->view('filament.tables.columns.devotion-email-summary'),
             ])
-            ->defaultSort(
-                'published_at',
-                'desc'
-            )
+            ->filters([
+                Tables\Filters\SelectFilter::make('publication_status')
+                    ->options(['published' => 'Published', 'scheduled' => 'Scheduled', 'draft' => 'Draft'])
+                    ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
+                        'published' => $query->whereNotNull('published_at')->whereDate('published_at', '<=', today()),
+                        'scheduled' => $query->whereDate('published_at', '>', today()),
+                        'draft' => $query->whereNull('published_at'),
+                        default => $query,
+                    }),
+                Tables\Filters\SelectFilter::make('email_status')
+                    ->label('Email campaign status')
+                    ->options([
+                        'none' => 'Not scheduled',
+                        'draft' => 'Draft',
+                        'scheduled' => 'Scheduled',
+                        'queued' => 'Queued',
+                        'sending' => 'Sending',
+                        'paused' => 'Paused',
+                        'completed' => 'Completed',
+                        'sent' => 'Sent',
+                        'failed' => 'Failed',
+                        'cancelled' => 'Cancelled',
+                    ])
+                    ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
+                        null, '' => $query,
+                        'none' => $query->whereDoesntHave('latestDevotionCampaign'),
+                        default => $query->whereHas('latestDevotionCampaign', fn ($q) => $q->where('status', $data['value'])),
+                    }),
+                Tables\Filters\Filter::make('publication_date')
+                    ->form([
+                        DatePicker::make('from'),
+                        DatePicker::make('until'),
+                    ])
+                    ->query(fn ($query, array $data) => $query
+                        ->when($data['from'] ?? null, fn ($q, $date) => $q->whereDate('published_at', '>=', $date))
+                        ->when($data['until'] ?? null, fn ($q, $date) => $q->whereDate('published_at', '<=', $date))),
+            ])
+            ->defaultSort('published_at', 'desc')
+            ->poll('30s')
             ->actions([
-
-                Tables\Actions\EditAction::make(),
-
-                Tables\Actions\DeleteAction::make()
-                    ->requiresConfirmation(),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('previewDevotion')
+                        ->label('Preview')
+                        ->icon('heroicon-o-eye')
+                        ->modalHeading(fn (Devotion $record): string => $record->title)
+                        ->modalContent(function (Devotion $record) {
+                            abort_unless(static::canView($record), 403);
+                            return view('filament.tables.columns.devotion-preview', ['devotion' => $record]);
+                        })
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close'),
+                    Tables\Actions\EditAction::make(),
+                    Tables\Actions\Action::make('viewWebsite')
+                        ->label('View on Website')
+                        ->icon('heroicon-o-arrow-top-right-on-square')
+                        ->visible(fn (Devotion $record): bool => static::canView($record) && $record->publicationStatus() === 'Published')
+                        ->url(fn (Devotion $record): string => route('devotions.show', $record->slug))
+                        ->openUrlInNewTab(),
+                    Tables\Actions\Action::make('emailReport')
+                        ->label('Email Report')
+                        ->icon('heroicon-o-chart-bar')
+                        ->visible(fn (Devotion $record): bool => $record->latestDevotionCampaign !== null)
+                        ->modalHeading('Email Campaign Report')
+                        ->modalContent(function (Devotion $record) {
+                            abort_unless(static::canView($record), 403);
+                            $campaign = $record->latestDevotionCampaign()->firstOrFail();
+                            $counts = $campaign->recipients()
+                                ->selectRaw('status, COUNT(*) as total')
+                                ->groupBy('status')->pluck('total', 'status');
+                            return view('filament.tables.columns.devotion-email-report', [
+                                'campaign' => $campaign,
+                                'counts' => $counts,
+                                'opened' => $campaign->openedRecipientsCount(),
+                                'clicked' => $campaign->recipients()->whereNotNull('first_clicked_at')->count(),
+                            ]);
+                        })
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close'),
+                    Tables\Actions\Action::make('campaignHistory')
+                        ->label('Campaign History')
+                        ->icon('heroicon-o-clock')
+                        ->visible(fn (Devotion $record): bool => static::canView($record) && $record->latestDevotionCampaign !== null)
+                        ->modalHeading('Email Campaign History')
+                        ->modalWidth('5xl')
+                        ->modalContent(function (Devotion $record) {
+                            abort_unless(static::canView($record), 403);
+                            return view('filament.tables.columns.devotion-campaign-history', [
+                                'devotion' => $record,
+                                ...app(\App\Services\Email\DevotionCampaignHistory::class)->report($record),
+                            ]);
+                        })
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Close'),
+                    Tables\Actions\DeleteAction::make()->requiresConfirmation(),
+                ]),
             ])
             ->bulkActions([
-
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
