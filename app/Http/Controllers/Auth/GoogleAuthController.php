@@ -170,7 +170,7 @@ class GoogleAuthController extends Controller
                 ]);
             }
 
-            Auth::login($user, true);
+            Auth::login($user, ! config('session_security.enabled'));
 
             $request->session()->regenerate();
 
