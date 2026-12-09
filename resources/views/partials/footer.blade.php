@@ -1,10 +1,10 @@
 <footer
     id="subscription-section"
-    class="bg-navy text-white mt-20"
+    class="bg-navy text-white mt-12 sm:mt-16"
 >
 
     <div class="border-b border-white/10">
-        <div class="max-w-7xl mx-auto px-4 py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
 
             @if (
                 $errors->has('name') ||
@@ -41,9 +41,9 @@
                 </div>
             @endif
 
-            <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-center lg:gap-8">
 
-                <div class="lg:max-w-md lg:pt-2">
+                <div class="min-w-0">
                     <h2 class="text-2xl font-black text-white sm:text-3xl">
                         Pokea Tafakari Mpya
                     </h2>
@@ -57,13 +57,13 @@
                 <form
                     action="{{ route('email-subscribers.store') }}"
                     method="POST"
-                    class="w-full lg:max-w-3xl"
+                    class="w-full min-w-0"
                 >
                     @csrf
 
-                    <div class="flex flex-col gap-3 sm:flex-row">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
 
-                        <div class="w-full sm:flex-1">
+                        <div class="w-full min-w-0">
                             <label
                                 for="footer_subscription_name"
                                 class="sr-only"
@@ -79,11 +79,11 @@
                                 placeholder="Jina lako"
                                 autocomplete="name"
                                 required
-                                class="w-full rounded-full border border-white/20 bg-white px-6 py-4 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent focus:ring-accent"
+                                class="h-12 w-full rounded-full border border-white/20 bg-white px-5 py-2 text-base text-gray-800 placeholder:text-gray-500 focus:border-accent focus:ring-accent"
                             >
                         </div>
 
-                        <div class="w-full sm:flex-1">
+                        <div class="w-full min-w-0">
                             <label
                                 for="footer_subscription_email"
                                 class="sr-only"
@@ -99,17 +99,17 @@
                                 placeholder="Barua pepe yako"
                                 autocomplete="email"
                                 required
-                                class="w-full rounded-full border border-white/20 bg-white px-6 py-4 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent focus:ring-accent"
+                                class="h-12 w-full rounded-full border border-white/20 bg-white px-5 py-2 text-base text-gray-800 placeholder:text-gray-500 focus:border-accent focus:ring-accent"
                             >
                         </div>
 
-                        <div class="sm:shrink-0">
+                        <div class="sm:col-span-2 xl:col-span-1">
                             <button
                                 type="submit"
                                 name="consent"
                                 value="1"
                                 aria-describedby="footer_subscription_notice"
-                                class="flex min-h-[52px] w-full items-center justify-center whitespace-nowrap rounded-full bg-primary px-8 py-4 text-sm font-black text-white transition hover:bg-primaryDark focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-navy sm:w-auto"
+                                class="flex h-12 w-full items-center justify-center whitespace-nowrap rounded-full bg-primary px-6 py-2 text-sm font-black text-white transition hover:bg-primaryDark focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-navy"
                             >
                                 Jiandikishe
                             </button>
@@ -117,7 +117,7 @@
                     </div>
 
                     <p id="footer_subscription_notice" class="mt-3 text-xs leading-relaxed text-white/75">
-                        Kwa kubonyeza Jiandikishe, unakubali kupokea tafakari, masomo na taarifa kutoka Uzima Milele kwa barua pepe.
+                        Kwa kujiandikisha, unakubali kupokea tafakari, masomo na taarifa zetu kwa barua pepe.
                     </p>
                 </form>
 
@@ -125,10 +125,10 @@
         </div>
     </div>
 
-    <div class="max-w-7xl mx-auto grid gap-8 px-4 py-12 md:grid-cols-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 gap-6 px-4 py-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-8">
 
         <div>
-            <h3 class="mb-4 text-lg font-bold">
+            <h3 class="mb-3 text-lg font-bold">
                 Uzima Milele
             </h3>
 
@@ -139,37 +139,37 @@
         </div>
 
         <div>
-            <h3 class="mb-4 text-lg font-bold">
+            <h3 class="mb-3 text-lg font-bold">
                 Kurasa
             </h3>
 
             <ul class="space-y-2 text-sm text-white/75">
                 <li>
-                    <a href="{{ route('home') }}" class="transition hover:text-white">
+                    <a href="{{ route('home') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Nyumbani
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('about') }}" class="transition hover:text-white">
+                    <a href="{{ route('about') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Kuhusu sisi
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('devotions.index') }}" class="transition hover:text-white">
+                    <a href="{{ route('devotions.index') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Tafakari
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('lessons.index') }}" class="transition hover:text-white">
+                    <a href="{{ route('lessons.index') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Masomo
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('children.index') }}" class="transition hover:text-white">
+                    <a href="{{ route('children.index') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Watoto
                     </a>
                 </li>
@@ -177,25 +177,25 @@
         </div>
 
         <div>
-            <h3 class="mb-4 text-lg font-bold">
+            <h3 class="mb-3 text-lg font-bold">
                 Huduma
             </h3>
 
             <ul class="space-y-2 text-sm text-white/75">
                 <li>
-                    <a href="{{ route('prayers.testimonies') }}" class="transition hover:text-white">
-                        Maombi & Ushuhuda
+                    <a href="{{ route('prayers.testimonies') }}" class="break-words transition hover:text-white focus-visible:underline">
+                        Maombi na Ushuhuda
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('contact') }}" class="transition hover:text-white">
+                    <a href="{{ route('contact') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Mawasiliano
                     </a>
                 </li>
 
                 <li>
-                    <a href="{{ route('changia') }}" class="transition hover:text-white">
+                    <a href="{{ route('changia') }}" class="break-words transition hover:text-white focus-visible:underline">
                         Changia
                     </a>
                 </li>
@@ -203,7 +203,7 @@
         </div>
 
         <div>
-            <h3 class="mb-4 text-lg font-bold">
+            <h3 class="mb-3 text-lg font-bold">
                 Mawasiliano
             </h3>
 
@@ -213,7 +213,7 @@
                 <p>
                     <a
                         href="mailto:info@uzimamilele.or.tz"
-                        class="transition hover:text-white"
+                        class="break-words transition hover:text-white focus-visible:underline"
                     >
                         info@uzimamilele.or.tz
                     </a>
@@ -222,31 +222,29 @@
                 <p>
                     <a
                         href="mailto:maombi@uzimamilele.or.tz"
-                        class="transition hover:text-white"
+                        class="break-words transition hover:text-white focus-visible:underline"
                     >
                         maombi@uzimamilele.or.tz
                     </a>
                 </p>
 
                 <p>
-                    +255 764 504 284
+                    <a href="tel:+255764504284" class="transition hover:text-white focus-visible:underline">+255 764 504 284</a>
                 </p>
             </div>
         </div>
 
     </div>
 
-    <div class="border-t border-white/10 px-4 py-4 text-center text-sm text-white/75 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <a class="hover:text-white underline-offset-4 hover:underline" href="{{ route('privacy-policy') }}">Sera ya Faragha</a>
-        <a class="hover:text-white underline-offset-4 hover:underline" href="{{ route('terms-and-conditions') }}">Masharti na Vigezo</a>
-    </div>
+    <div class="border-t border-white/10">
+        <div class="mx-auto flex max-w-7xl flex-col items-center gap-3 px-4 py-4 text-center text-xs text-white/75 sm:px-6 sm:text-sm lg:flex-row lg:justify-between lg:text-left">
+            <p>© {{ date('Y') }} Uzima Milele. Haki zote zimehifadhiwa.</p>
 
-    <div class="border-t border-white/10 py-4 text-center text-sm text-white/50">
-        © {{ date('Y') }} Uzima Milele. All rights reserved.
-
-        <span class="mx-2">•</span>
-
-        Version 3.3.0
+            <nav aria-label="Sera na masharti" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                <a class="hover:text-white underline-offset-4 hover:underline focus-visible:underline" href="{{ route('privacy-policy') }}">Sera ya Faragha</a>
+                <a class="hover:text-white underline-offset-4 hover:underline focus-visible:underline" href="{{ route('terms-and-conditions') }}">Masharti na Vigezo</a>
+            </nav>
+        </div>
     </div>
 
 </footer>
