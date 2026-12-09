@@ -1,0 +1,28 @@
+@php
+    $campaign = $getRecord()->latestDevotionCampaign;
+    $total = (int) ($campaign?->total_recipients ?? 0);
+    $sent = (int) ($campaign?->sent_count ?? 0);
+    $failed = (int) ($campaign?->failed_count ?? 0);
+    $progress = $total > 0 ? min(100, max(0, 100 * $sent / $total)) : 0;
+    $status = $campaign?->status;
+    $label = match ($status) {
+        null => 'Not scheduled',
+        'draft' => 'Campaign Draft',
+        'completed', 'sent' => $failed > 0 ? 'Completed with failures' : 'Completed',
+        default => ucfirst($status),
+    };
+@endphp
+<div class="px-3 py-1" style="min-width:140px">
+    <div class="text-sm font-medium">{{ $label }}</div>
+    @if ($total > 0)
+        <div class="text-xs text-gray-500">{{ number_format($sent) }} / {{ number_format($total) }} sent</div>
+        <div style="height:4px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:5px">
+            <div style="height:4px;background:#0083CB;width:{{ $progress }}%"></div>
+        </div>
+    @elseif ($campaign?->scheduled_at)
+        <div class="text-xs text-gray-500">{{ $campaign->scheduled_at->format('d M, H:i') }}</div>
+    @endif
+    @if ($failed > 0)
+        <div class="text-xs text-danger-600">{{ number_format($failed) }} failed</div>
+    @endif
+</div>
