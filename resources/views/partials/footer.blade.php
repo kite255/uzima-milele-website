@@ -110,6 +110,9 @@
                         <div class="sm:shrink-0">
                             <button
                                 type="submit"
+                                name="consent"
+                                value="1"
+                                aria-describedby="footer_subscription_notice"
                                 class="flex min-h-[52px] w-full items-center justify-center whitespace-nowrap rounded-full bg-primary px-8 py-4 text-sm font-black text-white transition hover:bg-primaryDark focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-navy sm:w-auto"
                             >
                                 Jiandikishe
@@ -117,27 +120,9 @@
                         </div>
                     </div>
 
-                    <div class="mt-4">
-                        <label
-                            for="footer_subscription_consent"
-                            class="flex cursor-pointer items-start gap-3"
-                        >
-                            <input
-                                id="footer_subscription_consent"
-                                type="checkbox"
-                                name="consent"
-                                value="1"
-                                @checked(old('consent'))
-                                required
-                                class="mt-0.5 rounded border-white/30 bg-white text-primary focus:ring-accent"
-                            >
-
-                            <span class="text-xs leading-relaxed text-white/70">
-                                Ninakubali kupokea tafakari, masomo na taarifa
-                                kutoka Uzima Milele kwa barua pepe.
-                            </span>
-                        </label>
-                    </div>
+                    <p id="footer_subscription_notice" class="mt-3 text-xs leading-relaxed text-white/75">
+                        Kwa kubonyeza Jiandikishe, unakubali kupokea tafakari, masomo na taarifa kutoka Uzima Milele kwa barua pepe.
+                    </p>
                 </form>
 
             </div>
