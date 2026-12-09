@@ -273,6 +273,7 @@ class AdminPanelProvider extends PanelProvider
             |--------------------------------------------------------------------------
             */
             ->databaseNotifications()
+            ->renderHook(\Filament\View\PanelsRenderHook::BODY_END, fn () => view('partials.session-security'))
 
             /*
             |--------------------------------------------------------------------------
@@ -283,6 +284,7 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                \App\Http\Middleware\EnforceSessionSecurity::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 VerifyCsrfToken::class,
