@@ -11,7 +11,7 @@
         data-logout-url="{{ route('session-security.logout') }}"
         data-login-url="{{ $securityService->loginUrl(request(), $securityUser) }}"
         data-csrf="{{ csrf_token() }}">
-        <dialog id="uzima-session-warning" aria-labelledby="uzima-session-title" style="position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid #d1d5db;border-radius:16px;padding:24px;background:#fff;color:#111827;box-shadow:0 16px 48px #0003;z-index:99999">
+        <dialog id="uzima-session-warning" aria-labelledby="uzima-session-title" style="position:fixed;inset:auto 16px 16px auto;margin:0;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid #d1d5db;border-radius:16px;padding:24px;background:#fff;color:#111827;box-shadow:0 16px 48px #0003;z-index:99999">
             <h2 id="uzima-session-title" style="font-size:20px;font-weight:700">Your session is about to expire</h2>
             <p id="uzima-session-message" style="margin-top:12px;font-size:14px;line-height:1.5">Save your work before your session expires.</p>
             <p id="uzima-session-countdown" role="timer" style="margin:16px 0;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums"></p>
@@ -21,7 +21,7 @@
                 <button type="button" id="uzima-session-continue" style="min-height:44px;padding:10px 16px;background:#0075b3;color:white;border-radius:8px">Stay signed in</button>
             </div>
         </dialog>
-        <style>#uzima-session-warning::backdrop { background: rgb(15 23 42 / .55); }</style>
+
     </div>
     <script>
     (() => {
@@ -116,7 +116,7 @@
                     : 'You are about to be signed out due to inactivity. Save your work or stay signed in.';
                 stay.hidden = state.absolute_limit;
                 stay.disabled = busy || remaining === 0;
-                if (!dialog.open) dialog.showModal();
+                if (!dialog.open) dialog.show();
                 // Ask the server before acting on a possibly stale timer from another tab.
                 if (remaining === 0 && Date.now() - lastCheck >= 3000) call('status');
             }
