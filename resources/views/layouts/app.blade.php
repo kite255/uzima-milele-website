@@ -179,5 +179,6 @@
         })();
     </script>
 @endif
+    @include('partials.session-security')
 </body>
 </html>
