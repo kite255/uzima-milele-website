@@ -19,8 +19,18 @@ class SessionSecurityController extends Controller
     {
         $this->verifyGeneration($request, $security);
 
-        return response()->json($security->touch($request, $request->user()))
-            ->header('Cache-Control', 'no-store');
+        $user = $request->user();
+        $status = $security->touch($request, $user);
+
+        if ($status['remaining_seconds'] <= 0) {
+            $login = $security->loginUrl($request, $user);
+            $security->logout($request);
+
+            return response()->json(['message' => 'Session expired.', 'login_url' => $login], 401)
+                ->header('Cache-Control', 'no-store');
+        }
+
+        return response()->json($status)->header('Cache-Control', 'no-store');
     }
 
     public function logout(Request $request, SessionSecurity $security): JsonResponse
