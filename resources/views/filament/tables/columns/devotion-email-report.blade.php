@@ -1,9 +1,9 @@
-<div class="space-y-4">
+<div class="space-y-4" style="min-width:0;overflow-wrap:anywhere">
     <div>
         <div class="font-semibold">{{ $campaign->name }}</div>
         <div class="text-sm text-gray-500">Latest devotion campaign · {{ ucfirst($campaign->status) }}</div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px">
         @foreach ([
             'Total recipients' => $campaign->total_recipients,
             'Sent' => $counts['sent'] ?? 0,

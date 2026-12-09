@@ -187,7 +187,7 @@ class DevotionResource extends Resource
                         ->columnSpanFull(),
 
                 ])
-                ->columns(2),
+                ->columns(['default' => 1, 'md' => 2]),
 
             /*
             |--------------------------------------------------------------------------
@@ -303,10 +303,12 @@ class DevotionResource extends Resource
                     ->date('d M Y')
                     ->placeholder('Not scheduled')
                     ->sortable()
-                    ->width('150px'),
+                    ->width('150px')
+                    ->visibleFrom('xl'),
                 TextColumn::make('publication_status')
                     ->label('Status')
                     ->width('110px')
+                    ->visibleFrom('xl')
                     ->getStateUsing(fn (Devotion $record): string => $record->publicationStatus())
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -317,6 +319,7 @@ class DevotionResource extends Resource
                 Tables\Columns\ViewColumn::make('email_summary')
                     ->label('Email Campaign')
                     ->width('210px')
+                    ->visibleFrom('xl')
                     ->view('filament.tables.columns.devotion-email-summary'),
             ])
             ->filters([

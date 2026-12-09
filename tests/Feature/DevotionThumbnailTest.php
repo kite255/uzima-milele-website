@@ -40,4 +40,34 @@ class DevotionThumbnailTest extends TestCase
 
         $this->assertFileExists(public_path('images/devotion-placeholder.svg'));
     }
+
+    public function test_narrow_row_preserves_publication_and_email_details(): void
+    {
+        Storage::fake('public');
+        $record = new Devotion([
+            'title' => 'Responsive devotion',
+            'scripture_reference' => 'John 14:27',
+            'published_at' => today()->addDay(),
+        ]);
+        $record->setRelation('latestDevotionCampaign', new \App\Models\EmailCampaign([
+            'status' => 'completed',
+            'total_recipients' => 269,
+            'sent_count' => 267,
+            'failed_count' => 2,
+        ]));
+
+        $html = view('filament.tables.columns.devotion-thumbnail', [
+            'getRecord' => fn () => $record,
+        ])->render();
+
+        $this->assertStringContainsString('xl:hidden', $html);
+        $this->assertStringContainsString('Responsive devotion', $html);
+        $this->assertStringContainsString('John 14:27', $html);
+        $this->assertStringContainsString('Scheduled', $html);
+        $this->assertStringContainsString(today()->addDay()->format('d M Y'), $html);
+        $this->assertStringContainsString('Email campaign', $html);
+        $this->assertStringContainsString('267 / 269 sent', $html);
+        $this->assertStringContainsString('2 failed', $html);
+        $this->assertStringContainsString('Completed with failures', $html);
+    }
 }
