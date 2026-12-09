@@ -41,6 +41,12 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Logout::class, function ($event): void {
+            if (config('session_security.enabled') && $event->guard === 'web' && request()->hasSession()) {
+                app(\App\Services\SessionSecurity::class)->revoke(request());
+            }
+        });
+
         $this->loadRoutesFrom(
             base_path('routes/instructor-enrollment-links.php')
         );
