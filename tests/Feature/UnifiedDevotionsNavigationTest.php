@@ -58,4 +58,51 @@ class UnifiedDevotionsNavigationTest extends TestCase
                 ->assertCanNotSeeTableRecords(array_values(array_diff_key($records, [$status => true])));
         }
     }
+
+    public function test_direct_scheduled_url_does_not_render_published_records(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $published = $this->makeDevotion('Published URL example', today());
+
+        $this->get('/admin/devotions?activeTab=scheduled')
+            ->assertOk()
+            ->assertDontSee($published->title);
+
+        Livewire::withQueryParams(['activeTab' => 'scheduled'])
+            ->test(ListDevotions::class)
+            ->assertSet('activeTab', 'scheduled')
+            ->assertCanNotSeeTableRecords([$published])
+            ->set('activeTab', 'invalid-status')
+            ->assertSet('activeTab', 'all')
+            ->assertCanSeeTableRecords([$published]);
+    }
+
+    public function test_scheduled_and_recent_tabs_have_correct_default_order(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $later = $this->makeDevotion('Later publication', today()->addDays(5));
+        $sooner = $this->makeDevotion('Sooner publication', today()->addDay());
+        $draft = $this->makeDevotion('Newest draft', null);
+
+        Livewire::test(ListDevotions::class)
+            ->set('activeTab', 'scheduled')
+            ->assertCanSeeTableRecords([$sooner, $later], inOrder: true)
+            ->assertCanNotSeeTableRecords([$draft])
+            ->set('activeTab', 'recent')
+            ->assertCanSeeTableRecords([$draft, $sooner, $later], inOrder: true);
+    }
+
+    private function makeDevotion(string $title, $date): Devotion
+    {
+        return Devotion::query()->create([
+            'title' => $title,
+            'slug' => \Illuminate\Support\Str::slug($title),
+            'content' => '<p>Test</p>',
+            'published_at' => $date,
+        ]);
+    }
 }

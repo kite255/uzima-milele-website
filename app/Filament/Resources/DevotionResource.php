@@ -298,9 +298,15 @@ class DevotionResource extends Resource
                     ->view('filament.tables.columns.devotion-thumbnail')
                     ->searchable(['title', 'scripture_reference'])
                     ->sortable(),
+                TextColumn::make('published_at')
+                    ->label('Publication Date')
+                    ->date('d M Y')
+                    ->placeholder('Not scheduled')
+                    ->sortable()
+                    ->width('150px'),
                 TextColumn::make('publication_status')
                     ->label('Status')
-                    ->width('130px')
+                    ->width('110px')
                     ->getStateUsing(fn (Devotion $record): string => $record->publicationStatus())
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -310,7 +316,7 @@ class DevotionResource extends Resource
                     }),
                 Tables\Columns\ViewColumn::make('email_summary')
                     ->label('Email Campaign')
-                    ->width('240px')
+                    ->width('210px')
                     ->view('filament.tables.columns.devotion-email-summary'),
             ])
             ->filters([
@@ -326,7 +332,8 @@ class DevotionResource extends Resource
                     ->label('Email campaign status')
                     ->options([
                         'none' => 'Not scheduled',
-                        'draft' => 'Draft',
+                        'draft' => 'Campaign Draft',
+                        'partial_failure' => 'Completed with failures',
                         'scheduled' => 'Scheduled',
                         'queued' => 'Queued',
                         'sending' => 'Sending',
@@ -339,6 +346,7 @@ class DevotionResource extends Resource
                     ->query(fn ($query, array $data) => match ($data['value'] ?? null) {
                         null, '' => $query,
                         'none' => $query->whereDoesntHave('latestDevotionCampaign'),
+                        'partial_failure' => $query->whereHas('latestDevotionCampaign', fn ($q) => $q->whereIn('status', ['completed', 'sent'])->where('failed_count', '>', 0)),
                         default => $query->whereHas('latestDevotionCampaign', fn ($q) => $q->where('status', $data['value'])),
                     }),
                 Tables\Filters\Filter::make('publication_date')
@@ -353,6 +361,7 @@ class DevotionResource extends Resource
             ->defaultSort('published_at', 'desc')
             ->poll('30s')
             ->actions([
+                Tables\Actions\EditAction::make()->iconButton()->tooltip('Edit devotion'),
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\Action::make('previewDevotion')
                         ->label('Preview')
@@ -364,7 +373,6 @@ class DevotionResource extends Resource
                         })
                         ->modalSubmitAction(false)
                         ->modalCancelActionLabel('Close'),
-                    Tables\Actions\EditAction::make(),
                     Tables\Actions\Action::make('viewWebsite')
                         ->label('View on Website')
                         ->icon('heroicon-o-arrow-top-right-on-square')
