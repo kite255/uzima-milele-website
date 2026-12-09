@@ -83,6 +83,9 @@ class Login extends BaseLogin
     {
         return Checkbox::make('remember')
             ->label('Nikumbuke')
+            ->default(false)
+            ->dehydrated(false)
+            ->hidden()
             ->extraAttributes([
                 'class' => 'um-master-remember',
             ])

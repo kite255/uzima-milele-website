@@ -674,6 +674,7 @@
 
                     <div class="options-row">
 
+                        @unless(config('session_security.enabled'))
                         <label class="remember">
 
                             <input
@@ -687,6 +688,7 @@
                             </span>
 
                         </label>
+                        @endunless
 
                         @if($forgotPasswordUrl)
                             <a
