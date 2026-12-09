@@ -17,15 +17,24 @@ class SessionSecurityController extends Controller
 
     public function activity(Request $request, SessionSecurity $security): JsonResponse
     {
+        $this->verifyGeneration($request, $security);
+
         return response()->json($security->touch($request, $request->user()))
             ->header('Cache-Control', 'no-store');
     }
 
     public function logout(Request $request, SessionSecurity $security): JsonResponse
     {
+        $this->verifyGeneration($request, $security);
+
         $login = $security->loginUrl($request, $request->user());
         $security->logout($request);
 
         return response()->json(['login_url' => $login])->header('Cache-Control', 'no-store');
+    }
+    private function verifyGeneration(Request $request, SessionSecurity $security): void
+    {
+        $current = $security->status($request, $request->user())['generation'];
+        abort_unless($request->header('X-Session-Generation') === $current, 409);
     }
 }
