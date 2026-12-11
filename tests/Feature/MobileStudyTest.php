@@ -274,6 +274,97 @@ class MobileStudyTest extends TestCase
         $this->getJson($base)->assertUnauthorized();
     }
 
+    public function test_students_can_read_published_topics_without_bypassing_academic_requirements(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $lesson = Lesson::create([
+            'title' => 'Bible Reading',
+            'slug' => 'bible-reading',
+            'is_published' => true,
+        ]);
+
+        $first = $lesson->modules()->create([
+            'title' => 'First Module',
+            'order' => 1,
+            'is_published' => true,
+        ]);
+
+        $second = $lesson->modules()->create([
+            'title' => 'Second Module',
+            'order' => 2,
+            'is_published' => true,
+        ]);
+
+        $this->topic($first, 'first-topic');
+        $this->topic($second, 'second-topic');
+
+        $hiddenTopic = $this->topic($second, 'hidden-topic');
+        $hiddenTopic->update(['is_published' => false]);
+
+        $hiddenModule = $lesson->modules()->create([
+            'title' => 'Unpublished Module',
+            'order' => 3,
+            'is_published' => false,
+        ]);
+
+        $this->topic($hiddenModule, 'hidden-module-topic');
+
+        $base = '/api/mobile/v1/study/lessons/bible-reading';
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertUnauthorized();
+
+        $token = $student->createToken(
+            'test-study',
+            ['study']
+        )->plainTextToken;
+
+        $this->withToken($token);
+
+        $this->getJson($base.'/topics/first-topic/read')
+            ->assertOk()
+            ->assertJsonPath('data.read_only', true)
+            ->assertJsonPath('data.can_complete', false)
+            ->assertJsonPath('data.quiz', null);
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertOk();
+
+        $this->getJson($base.'/topics/hidden-topic/read')
+            ->assertNotFound();
+
+        $this->getJson($base.'/topics/hidden-module-topic/read')
+            ->assertNotFound();
+
+        $this->getJson($base.'/topics/nonexistent/read')
+            ->assertNotFound();
+
+        $this->postJson($base.'/topics/second-topic/complete')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('lesson_enrollments', 0);
+        $this->assertDatabaseCount('lesson_progress', 0);
+        $this->assertDatabaseCount('certificates', 0);
+
+        $this->postJson($base.'/enroll')->assertOk();
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertOk();
+
+        $this->postJson($base.'/topics/second-topic/complete')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('lesson_progress', 0);
+
+        $lesson->update(['is_published' => false]);
+
+        $this->getJson($base.'/topics/first-topic/read')
+            ->assertNotFound();
+    }
+
     public function test_my_courses_requires_a_student_study_token_and_returns_an_empty_list(): void
     {
         $endpoint = '/api/mobile/v1/study/my-courses';

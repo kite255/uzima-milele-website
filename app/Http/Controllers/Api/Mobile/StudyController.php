@@ -282,6 +282,40 @@ class StudyController extends Controller
         return $this->status($request, $lesson);
     }
 
+    /**
+     * Independent reading access for authenticated students.
+     * Reading does not enroll a student or award progress.
+     */
+    public function readTopic(
+        Request $request,
+        Lesson $lesson,
+        string $slug,
+        MobileLessonTopicMedia $media
+    ): JsonResponse {
+        $student = $this->student($request);
+
+        abort_unless($lesson->is_published, 404);
+
+        $topic = $this->modules($lesson)
+            ->flatMap(fn ($module) => $module->publishedTopics)
+            ->firstWhere('slug', $slug);
+
+        abort_unless($topic, 404);
+
+        return $this->data([
+            'title' => $topic->title,
+            'content' => PublicContentController::plain($topic->content),
+            'content_html' => $media->contentHtml($topic->content),
+            'video_url' => $media->videoUrl($topic->video_url),
+            'pdf_url' => $media->publicFileUrl($topic->pdf),
+            'cover_image_url' => $media->publicFileUrl($lesson->cover_image),
+            'completed' => $topic->isCompletedBy($student),
+            'read_only' => true,
+            'can_complete' => false,
+            'quiz' => null,
+        ]);
+    }
+
     public function topic(Request $request, Lesson $lesson, string $slug, MobileLessonTopicMedia $media): JsonResponse
     {
         $student = $this->student($request);
