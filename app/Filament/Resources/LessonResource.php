@@ -146,30 +146,6 @@ class LessonResource extends Resource
                             )
                             ->columnSpanFull(),
 
-                        Forms\Components\Select::make('prerequisite_lesson_id')
-                            ->label('Required Previous Lesson')
-                            ->options(function (?Lesson $record): array {
-                                return Lesson::query()
-                                    ->where('is_published', true)
-                                    ->when(
-                                        $record,
-                                        fn (Builder $query) =>
-                                            $query->where(
-                                                'id',
-                                                '!=',
-                                                $record->id
-                                            )
-                                    )
-                                    ->orderBy('title')
-                                    ->pluck('title', 'id')
-                                    ->toArray();
-                            })
-                            ->searchable()
-                            ->preload()
-                            ->nullable()
-                            ->placeholder('No previous lesson required')
-                            ->helperText('Optional. Select the lesson students must complete before starting this lesson.'),
-
                         Forms\Components\Textarea::make('description')
                             ->label('Short Description')
                             ->placeholder('Write a short summary of what the student will learn.')
@@ -443,12 +419,6 @@ class LessonResource extends Resource
                     ->wrap()
                     ->weight('bold'),
 
-                Tables\Columns\TextColumn::make('prerequisiteLesson.title')
-                    ->label('Previous Lesson')
-                    ->placeholder('None')
-                    ->searchable()
-                    ->toggleable(),
-
                 Tables\Columns\TextColumn::make('leadInstructor.name')
                     ->label('Lead Instructor')
                     ->placeholder('Not assigned')
@@ -566,15 +536,6 @@ class LessonResource extends Resource
                                 'role',
                                 'instructor'
                             )
-                    )
-                    ->searchable()
-                    ->preload(),
-
-                Tables\Filters\SelectFilter::make('prerequisite_lesson_id')
-                    ->label('Required Previous Lesson')
-                    ->relationship(
-                        'prerequisiteLesson',
-                        'title'
                     )
                     ->searchable()
                     ->preload(),
@@ -814,7 +775,6 @@ class LessonResource extends Resource
     {
         $query = parent::getEloquentQuery()
             ->with([
-                'prerequisiteLesson',
                 'leadInstructor',
                 'followUpInstructors',
             ]);

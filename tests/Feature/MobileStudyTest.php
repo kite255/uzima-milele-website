@@ -274,6 +274,95 @@ class MobileStudyTest extends TestCase
         $this->getJson($base)->assertUnauthorized();
     }
 
+    public function test_student_can_enroll_in_multiple_independent_courses(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $courses = [];
+        $topics = [];
+        $previous = null;
+
+        foreach (['kuomba', 'biblia', 'unabii'] as $slug) {
+            $lesson = Lesson::create([
+                'title' => ucfirst($slug),
+                'slug' => $slug,
+                'is_published' => true,
+                'prerequisite_lesson_id' => $previous?->id,
+            ]);
+
+            $module = $lesson->modules()->create([
+                'title' => 'Module One',
+                'order' => 1,
+                'is_published' => true,
+            ]);
+
+            $topics[$slug] = $this->topic(
+                $module,
+                $slug.'-mada'
+            );
+
+            $courses[$slug] = $lesson;
+            $previous = $lesson;
+        }
+
+        $this->withToken(
+            $student->createToken(
+                'Independent study test',
+                ['study']
+            )->plainTextToken
+        );
+
+        foreach (['unabii', 'biblia', 'kuomba'] as $slug) {
+            $base = '/api/mobile/v1/study/lessons/'.$slug;
+
+            $this->getJson($base)
+                ->assertOk()
+                ->assertJsonPath('data.can_start', true);
+
+            $this->postJson($base.'/enroll')
+                ->assertOk()
+                ->assertJsonPath('data.enrolled', true);
+
+            $this->getJson($base.'/topics/'.$slug.'-mada')
+                ->assertOk();
+        }
+
+        $this->assertDatabaseCount('lesson_enrollments', 3);
+        $this->assertDatabaseCount('lesson_progress', 0);
+
+        $this->postJson(
+            '/api/mobile/v1/study/lessons/unabii/topics/unabii-mada/complete'
+        )->assertOk();
+
+        $this->assertDatabaseCount('lesson_progress', 1);
+
+        $this->assertDatabaseHas('lesson_progress', [
+            'user_id' => $student->id,
+            'lesson_id' => $courses['unabii']->id,
+            'lesson_topic_id' => $topics['unabii']->id,
+        ]);
+
+        $this->assertFalse(
+            $courses['kuomba']->fresh()->isCompletedBy($student)
+        );
+
+        $this->assertFalse(
+            $courses['biblia']->fresh()->isCompletedBy($student)
+        );
+
+        $this->assertTrue(
+            $courses['unabii']->fresh()->isCompletedBy($student)
+        );
+
+        $this->getJson('/api/mobile/v1/study/my-courses')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.courses');
+
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
     public function test_students_can_read_published_topics_without_bypassing_academic_requirements(): void
     {
         $student = User::factory()->create([
@@ -436,8 +525,8 @@ class MobileStudyTest extends TestCase
             'certificate_issued' => false, 'certificate_eligible' => false,
         ], [
             'slug' => 'pili', 'title' => 'Pili', 'cover_image_url' => null,
-            'can_start' => false, 'lesson_completed' => false, 'completed_topic_count' => 0,
-            'total_topic_count' => 1, 'next_title' => null, 'final_quiz_score' => null,
+            'can_start' => true, 'lesson_completed' => false, 'completed_topic_count' => 0,
+            'total_topic_count' => 1, 'next_title' => 'subira', 'final_quiz_score' => null,
             'certificate_issued' => false, 'certificate_eligible' => false,
         ]]]]);
 
@@ -460,7 +549,7 @@ class MobileStudyTest extends TestCase
         $this->postJson($courseUrl.'/certificate')->assertOk();
         $course->update(['prerequisite_lesson_id' => $otherCourse->id]);
         $this->getJson($endpoint)->assertOk()
-            ->assertJsonPath('data.courses.0.can_start', false)
+            ->assertJsonPath('data.courses.0.can_start', true)
             ->assertJsonPath('data.courses.0.lesson_completed', true)
             ->assertJsonPath('data.courses.0.final_quiz_score', 90)
             ->assertJsonPath('data.courses.0.certificate_issued', true)
