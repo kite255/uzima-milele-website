@@ -93,27 +93,13 @@ class StudyController extends Controller
             throw ValidationException::withMessages(['id_token' => 'Utambulisho wa Google haujathibitishwa.']);
         }
 
-        $student = DB::transaction(function () use ($subject, $email) {
-            $linked = User::query()->where('google_id', $subject)->first();
-            if ($linked) {
-                return $linked->role === 'student' ? $linked : null;
-            }
+        $student = app(\App\Services\Auth\GoogleStudentIdentityService::class)
+            ->resolve(
+                subject: $subject,
+                email: $email,
+                name: $identity->getName(),
+            );
 
-            // Google controls @gmail.com addresses. Other email providers need
-            // an existing Google subject link, even if Google verified the email.
-            if (! str_ends_with(strtolower($email), '@gmail.com')) {
-                return null;
-            }
-            $user = User::query()->where('email', strtolower($email))->lockForUpdate()->first();
-            if (! $user || $user->role !== 'student' || $user->email_verified_at === null ||
-                ($user->google_id !== null && $user->google_id !== $subject)) {
-                return null;
-            }
-
-            $user->update(['google_id' => $subject]);
-
-            return $user;
-        });
         abort_unless($student instanceof User, 403, 'Akaunti hii ya Google haijaunganishwa na akaunti ya mwanafunzi.');
 
         return $this->studySession($student);

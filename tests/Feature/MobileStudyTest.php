@@ -704,9 +704,58 @@ class MobileStudyTest extends TestCase
         $this->postJson($endpoint, ['id_token' => $signed(['aud' => $websiteClientId])])->assertUnprocessable();
         $this->postJson($endpoint, ['id_token' => $signed(['email_verified' => false])])->assertUnprocessable();
         $this->postJson($endpoint, ['id_token' => $signed(['exp' => now()->subMinute()->timestamp])])->assertUnprocessable();
-        $this->postJson($endpoint, ['id_token' => $signed(['sub' => 'different-subject', 'email' => 'new@gmail.com'])])
-            ->assertForbidden();
         $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $newIdentity = $signed([
+            'sub' => 'new-student-subject',
+            'email' => 'new@gmail.com',
+        ]);
+
+        $this->postJson($endpoint, [
+            'id_token' => $newIdentity,
+        ])->assertOk();
+
+        $newStudent = User::where('email', 'new@gmail.com')
+            ->firstOrFail();
+
+        $this->assertSame('student', $newStudent->role);
+
+        $this->assertSame(
+            'new-student-subject',
+            $newStudent->google_id
+        );
+
+        $this->assertNotNull(
+            $newStudent->email_verified_at
+        );
+
+        $originalId = $newStudent->id;
+
+        $this->postJson($endpoint, [
+            'id_token' => $newIdentity,
+        ])->assertOk();
+
+        $this->assertSame(
+            1,
+            User::where('email', 'new@gmail.com')->count()
+        );
+
+        $this->assertSame(
+            $originalId,
+            User::where('email', 'new@gmail.com')->first()->id
+        );
+
+        $this->postJson($endpoint, [
+            'id_token' => $signed([
+                'sub' => 'conflicting-subject',
+                'email' => 'new@gmail.com',
+            ]),
+        ])->assertForbidden();
+
+        $this->assertSame(
+            'new-student-subject',
+            $newStudent->fresh()->google_id
+        );
 
         $token = $this->postJson($endpoint, ['id_token' => $signed()])->assertOk()->json('data.token');
         $this->assertSame($subject, $student->fresh()->google_id);
