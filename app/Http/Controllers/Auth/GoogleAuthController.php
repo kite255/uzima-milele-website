@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Services\Auth\GoogleStudentIdentityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +15,8 @@ class GoogleAuthController extends Controller
 {
     public function redirect(Request $request)
     {
+        $request->session()->forget('lesson_auth_redirect');
+
         if ($request->filled('redirect')) {
             $redirect = (string) $request->query('redirect');
 
@@ -28,7 +30,6 @@ class GoogleAuthController extends Controller
 
         try {
             return Socialite::driver('google')
-                ->stateless()
                 ->scopes(['openid', 'profile', 'email'])
                 ->with([
                     'prompt' => 'select_account',
@@ -131,43 +132,44 @@ class GoogleAuthController extends Controller
 
         try {
             $googleUser = Socialite::driver('google')
-                ->stateless()
                 ->user();
 
             $email = $googleUser->getEmail();
+            $subject = $googleUser->getId();
+            $claims = $googleUser->getRaw();
 
-            if (! $email) {
-                Log::warning('Google did not return email', [
-                    'google_id_present' => ! empty($googleUser->getId()),
-                ]);
+            $verified = $claims['email_verified']
+                ?? $claims['verified_email']
+                ?? false;
 
+            if (
+                ! is_string($email) ||
+                ! filter_var($email, FILTER_VALIDATE_EMAIL) ||
+                ! is_string($subject) ||
+                $subject === '' ||
+                $verified !== true
+            ) {
                 return redirect()
                     ->route('login')
                     ->withErrors([
-                        'email' => 'Google haijarudisha barua pepe. Tafadhali tumia akaunti nyingine ya Google au ingia kwa barua pepe na nenosiri.',
+                        'email' => 'Utambulisho wa Google haujathibitishwa.',
                     ]);
             }
 
-            $user = User::where('email', $email)->first();
+            $user = app(GoogleStudentIdentityService::class)
+                ->resolve(
+                    subject: $subject,
+                    email: $email,
+                    name: $googleUser->getName(),
+                    studentsOnly: false,
+                );
 
-            if ($user) {
-                $user->update([
-                    'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                    'email_verified_at' => $user->email_verified_at ?? now(),
-                ]);
-            } else {
-                $user = User::create([
-                    'name' => $googleUser->getName()
-                        ?: $googleUser->getNickname()
-                        ?: 'Mtumiaji wa Google',
-                    'email' => $email,
-                    'password' => bcrypt(Str::random(32)),
-                    'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                    'email_verified_at' => now(),
-                    'role' => 'student',
-                ]);
+            if (! $user) {
+                return redirect()
+                    ->route('login')
+                    ->withErrors([
+                        'email' => 'Imeshindikana kuthibitisha akaunti yako. Tafadhali ingia kwa barua pepe na nenosiri au tumia huduma ya kurejesha nenosiri.',
+                    ]);
             }
 
             Auth::login($user, ! config('session_security.enabled'));
@@ -202,11 +204,22 @@ class GoogleAuthController extends Controller
 
     private function isSafeRedirect(?string $redirect): bool
     {
-        if (! $redirect || Str::startsWith($redirect, '//')) {
+        if (
+            ! $redirect ||
+            preg_match('/[\x00-\x20\x7f]/', $redirect) ||
+            str_contains($redirect, '\\') ||
+            Str::startsWith($redirect, '//')
+        ) {
             return false;
         }
 
-        return Str::startsWith($redirect, url('/'))
-            || Str::startsWith($redirect, '/');
+        if (Str::startsWith($redirect, '/')) {
+            return true;
+        }
+
+        $base = rtrim(url('/'), '/');
+
+        return $redirect === $base ||
+            Str::startsWith($redirect, $base . '/');
     }
 }

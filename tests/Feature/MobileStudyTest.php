@@ -274,6 +274,292 @@ class MobileStudyTest extends TestCase
         $this->getJson($base)->assertUnauthorized();
     }
 
+    public function test_all_published_courses_are_available_without_automatic_enrollment(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $first = Lesson::create([
+            'title' => 'Biblia',
+            'slug' => 'biblia',
+            'is_published' => true,
+        ]);
+
+        $second = Lesson::create([
+            'title' => 'Kuomba',
+            'slug' => 'kuomba',
+            'is_published' => true,
+        ]);
+
+        Lesson::create([
+            'title' => 'Draft Course',
+            'slug' => 'draft-course',
+            'is_published' => false,
+        ]);
+
+        $module = $first->modules()->create([
+            'title' => 'Published Module',
+            'order' => 1,
+            'is_published' => true,
+        ]);
+
+        $this->topic($module, 'published-topic');
+
+        $this->topic($module, 'draft-topic')
+            ->update(['is_published' => false]);
+
+        $hidden = $first->modules()->create([
+            'title' => 'Draft Module',
+            'order' => 2,
+            'is_published' => false,
+        ]);
+
+        $this->topic($hidden, 'hidden-topic');
+
+        $endpoint = '/api/mobile/v1/study/my-courses';
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertUnauthorized();
+
+        $this->withToken(
+            $student->createToken(
+                'Course availability test',
+                ['study']
+            )->plainTextToken
+        );
+
+        $this->getJson($endpoint)
+            ->assertOk()
+            ->assertJsonCount(0, 'data.courses');
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses')
+            ->assertJsonPath('data.courses.0.slug', 'biblia')
+            ->assertJsonPath('data.courses.0.enrolled', false)
+            ->assertJsonPath('data.courses.0.total_topic_count', 1)
+            ->assertJsonPath('data.courses.0.completed_topic_count', 0)
+            ->assertJsonPath('data.courses.0.certificate_eligible', false)
+            ->assertJsonPath('data.courses.1.enrolled', false);
+
+        $this->assertDatabaseCount('lesson_enrollments', 0);
+        $this->assertDatabaseCount('lesson_progress', 0);
+        $this->assertDatabaseCount('certificates', 0);
+
+        $this->postJson(
+            '/api/mobile/v1/study/lessons/biblia/enroll'
+        )->assertOk();
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses')
+            ->assertJsonPath('data.courses.0.enrolled', true)
+            ->assertJsonPath('data.courses.1.enrolled', false);
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+
+        Lesson::create([
+            'title' => 'Unabii',
+            'slug' => 'unabii',
+            'is_published' => true,
+        ]);
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.courses');
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+
+        $second->update(['is_published' => false]);
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses');
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+    }
+
+    public function test_student_can_enroll_in_multiple_independent_courses(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $courses = [];
+        $topics = [];
+        $previous = null;
+
+        foreach (['kuomba', 'biblia', 'unabii'] as $slug) {
+            $lesson = Lesson::create([
+                'title' => ucfirst($slug),
+                'slug' => $slug,
+                'is_published' => true,
+                'prerequisite_lesson_id' => $previous?->id,
+            ]);
+
+            $module = $lesson->modules()->create([
+                'title' => 'Module One',
+                'order' => 1,
+                'is_published' => true,
+            ]);
+
+            $topics[$slug] = $this->topic(
+                $module,
+                $slug.'-mada'
+            );
+
+            $courses[$slug] = $lesson;
+            $previous = $lesson;
+        }
+
+        $this->withToken(
+            $student->createToken(
+                'Independent study test',
+                ['study']
+            )->plainTextToken
+        );
+
+        foreach (['unabii', 'biblia', 'kuomba'] as $slug) {
+            $base = '/api/mobile/v1/study/lessons/'.$slug;
+
+            $this->getJson($base)
+                ->assertOk()
+                ->assertJsonPath('data.can_start', true);
+
+            $this->postJson($base.'/enroll')
+                ->assertOk()
+                ->assertJsonPath('data.enrolled', true);
+
+            $this->getJson($base.'/topics/'.$slug.'-mada')
+                ->assertOk();
+        }
+
+        $this->assertDatabaseCount('lesson_enrollments', 3);
+        $this->assertDatabaseCount('lesson_progress', 0);
+
+        $this->postJson(
+            '/api/mobile/v1/study/lessons/unabii/topics/unabii-mada/complete'
+        )->assertOk();
+
+        $this->assertDatabaseCount('lesson_progress', 1);
+
+        $this->assertDatabaseHas('lesson_progress', [
+            'user_id' => $student->id,
+            'lesson_id' => $courses['unabii']->id,
+            'lesson_topic_id' => $topics['unabii']->id,
+        ]);
+
+        $this->assertFalse(
+            $courses['kuomba']->fresh()->isCompletedBy($student)
+        );
+
+        $this->assertFalse(
+            $courses['biblia']->fresh()->isCompletedBy($student)
+        );
+
+        $this->assertTrue(
+            $courses['unabii']->fresh()->isCompletedBy($student)
+        );
+
+        $this->getJson('/api/mobile/v1/study/my-courses')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.courses');
+
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_students_can_read_published_topics_without_bypassing_academic_requirements(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $lesson = Lesson::create([
+            'title' => 'Bible Reading',
+            'slug' => 'bible-reading',
+            'is_published' => true,
+        ]);
+
+        $first = $lesson->modules()->create([
+            'title' => 'First Module',
+            'order' => 1,
+            'is_published' => true,
+        ]);
+
+        $second = $lesson->modules()->create([
+            'title' => 'Second Module',
+            'order' => 2,
+            'is_published' => true,
+        ]);
+
+        $this->topic($first, 'first-topic');
+        $this->topic($second, 'second-topic');
+
+        $hiddenTopic = $this->topic($second, 'hidden-topic');
+        $hiddenTopic->update(['is_published' => false]);
+
+        $hiddenModule = $lesson->modules()->create([
+            'title' => 'Unpublished Module',
+            'order' => 3,
+            'is_published' => false,
+        ]);
+
+        $this->topic($hiddenModule, 'hidden-module-topic');
+
+        $base = '/api/mobile/v1/study/lessons/bible-reading';
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertUnauthorized();
+
+        $token = $student->createToken(
+            'test-study',
+            ['study']
+        )->plainTextToken;
+
+        $this->withToken($token);
+
+        $this->getJson($base.'/topics/first-topic/read')
+            ->assertOk()
+            ->assertJsonPath('data.read_only', true)
+            ->assertJsonPath('data.can_complete', false)
+            ->assertJsonPath('data.quiz', null);
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertOk();
+
+        $this->getJson($base.'/topics/hidden-topic/read')
+            ->assertNotFound();
+
+        $this->getJson($base.'/topics/hidden-module-topic/read')
+            ->assertNotFound();
+
+        $this->getJson($base.'/topics/nonexistent/read')
+            ->assertNotFound();
+
+        $this->postJson($base.'/topics/second-topic/complete')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('lesson_enrollments', 0);
+        $this->assertDatabaseCount('lesson_progress', 0);
+        $this->assertDatabaseCount('certificates', 0);
+
+        $this->postJson($base.'/enroll')->assertOk();
+
+        $this->getJson($base.'/topics/second-topic/read')
+            ->assertOk();
+
+        $this->postJson($base.'/topics/second-topic/complete')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('lesson_progress', 0);
+
+        $lesson->update(['is_published' => false]);
+
+        $this->getJson($base.'/topics/first-topic/read')
+            ->assertNotFound();
+    }
+
     public function test_my_courses_requires_a_student_study_token_and_returns_an_empty_list(): void
     {
         $endpoint = '/api/mobile/v1/study/my-courses';
@@ -345,8 +631,8 @@ class MobileStudyTest extends TestCase
             'certificate_issued' => false, 'certificate_eligible' => false,
         ], [
             'slug' => 'pili', 'title' => 'Pili', 'cover_image_url' => null,
-            'can_start' => false, 'lesson_completed' => false, 'completed_topic_count' => 0,
-            'total_topic_count' => 1, 'next_title' => null, 'final_quiz_score' => null,
+            'can_start' => true, 'lesson_completed' => false, 'completed_topic_count' => 0,
+            'total_topic_count' => 1, 'next_title' => 'subira', 'final_quiz_score' => null,
             'certificate_issued' => false, 'certificate_eligible' => false,
         ]]]]);
 
@@ -369,7 +655,7 @@ class MobileStudyTest extends TestCase
         $this->postJson($courseUrl.'/certificate')->assertOk();
         $course->update(['prerequisite_lesson_id' => $otherCourse->id]);
         $this->getJson($endpoint)->assertOk()
-            ->assertJsonPath('data.courses.0.can_start', false)
+            ->assertJsonPath('data.courses.0.can_start', true)
             ->assertJsonPath('data.courses.0.lesson_completed', true)
             ->assertJsonPath('data.courses.0.final_quiz_score', 90)
             ->assertJsonPath('data.courses.0.certificate_issued', true)
@@ -704,9 +990,58 @@ class MobileStudyTest extends TestCase
         $this->postJson($endpoint, ['id_token' => $signed(['aud' => $websiteClientId])])->assertUnprocessable();
         $this->postJson($endpoint, ['id_token' => $signed(['email_verified' => false])])->assertUnprocessable();
         $this->postJson($endpoint, ['id_token' => $signed(['exp' => now()->subMinute()->timestamp])])->assertUnprocessable();
-        $this->postJson($endpoint, ['id_token' => $signed(['sub' => 'different-subject', 'email' => 'new@gmail.com'])])
-            ->assertForbidden();
         $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $newIdentity = $signed([
+            'sub' => 'new-student-subject',
+            'email' => 'new@gmail.com',
+        ]);
+
+        $this->postJson($endpoint, [
+            'id_token' => $newIdentity,
+        ])->assertOk();
+
+        $newStudent = User::where('email', 'new@gmail.com')
+            ->firstOrFail();
+
+        $this->assertSame('student', $newStudent->role);
+
+        $this->assertSame(
+            'new-student-subject',
+            $newStudent->google_id
+        );
+
+        $this->assertNotNull(
+            $newStudent->email_verified_at
+        );
+
+        $originalId = $newStudent->id;
+
+        $this->postJson($endpoint, [
+            'id_token' => $newIdentity,
+        ])->assertOk();
+
+        $this->assertSame(
+            1,
+            User::where('email', 'new@gmail.com')->count()
+        );
+
+        $this->assertSame(
+            $originalId,
+            User::where('email', 'new@gmail.com')->first()->id
+        );
+
+        $this->postJson($endpoint, [
+            'id_token' => $signed([
+                'sub' => 'conflicting-subject',
+                'email' => 'new@gmail.com',
+            ]),
+        ])->assertForbidden();
+
+        $this->assertSame(
+            'new-student-subject',
+            $newStudent->fresh()->google_id
+        );
 
         $token = $this->postJson($endpoint, ['id_token' => $signed()])->assertOk()->json('data.token');
         $this->assertSame($subject, $student->fresh()->google_id);

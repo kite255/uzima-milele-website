@@ -95,6 +95,7 @@ Route::prefix('mobile/v1/study')->group(function () {
         Route::post('/lessons/{lesson:slug}/certificate', [$controller, 'claimCertificate']);
         Route::post('/lessons/{lesson:slug}/enroll', [$controller, 'enroll']);
         Route::get('/lessons/{lesson:slug}/topics/{slug}', [$controller, 'topic']);
+        Route::get('/lessons/{lesson:slug}/topics/{slug}/read', [$controller, 'readTopic']);
         Route::post('/lessons/{lesson:slug}/topics/{slug}/questions', [$controller, 'askTopicQuestion'])
             ->middleware('throttle:10,1,study-question:');
         Route::get('/lessons/{lesson:slug}/quizzes/{quiz}', [$controller, 'quiz']);

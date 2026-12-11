@@ -869,33 +869,11 @@ class Lesson extends Model
     public function canBeStartedBy(
         ?User $user
     ): bool {
-        if (! $this->hasPrerequisite()) {
-            return true;
-        }
-
-        if (! $user) {
-            return false;
-        }
-
-        $prerequisite =
-            $this->prerequisiteLesson;
-
-        /*
-        |--------------------------------------------------------------------------
-        | Missing Prerequisite Record
-        |--------------------------------------------------------------------------
-        |
-        | Preserve existing behavior:
-        | if the referenced lesson no longer exists, do not permanently lock
-        | the student out.
-        |
-        */
-        if (! $prerequisite) {
-            return true;
-        }
-
-        return $prerequisite
-            ->isCompletedBy($user);
+        // Courses are independent.
+        // Publication, authentication and enrollment
+        // permissions remain enforced by their respective
+        // controllers and policies.
+        return true;
     }
 
     public function getIsLockedForCurrentUserAttribute(): bool

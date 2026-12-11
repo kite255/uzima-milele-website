@@ -93,27 +93,13 @@ class StudyController extends Controller
             throw ValidationException::withMessages(['id_token' => 'Utambulisho wa Google haujathibitishwa.']);
         }
 
-        $student = DB::transaction(function () use ($subject, $email) {
-            $linked = User::query()->where('google_id', $subject)->first();
-            if ($linked) {
-                return $linked->role === 'student' ? $linked : null;
-            }
+        $student = app(\App\Services\Auth\GoogleStudentIdentityService::class)
+            ->resolve(
+                subject: $subject,
+                email: $email,
+                name: $identity->getName(),
+            );
 
-            // Google controls @gmail.com addresses. Other email providers need
-            // an existing Google subject link, even if Google verified the email.
-            if (! str_ends_with(strtolower($email), '@gmail.com')) {
-                return null;
-            }
-            $user = User::query()->where('email', strtolower($email))->lockForUpdate()->first();
-            if (! $user || $user->role !== 'student' || $user->email_verified_at === null ||
-                ($user->google_id !== null && $user->google_id !== $subject)) {
-                return null;
-            }
-
-            $user->update(['google_id' => $subject]);
-
-            return $user;
-        });
         abort_unless($student instanceof User, 403, 'Akaunti hii ya Google haijaunganishwa na akaunti ya mwanafunzi.');
 
         return $this->studySession($student);
@@ -228,7 +214,9 @@ class StudyController extends Controller
             ])
             ->get();
 
-        if ($enrollments->isEmpty()) {
+        $includeAvailable = $request->boolean('include_available');
+
+        if ($enrollments->isEmpty() && ! $includeAvailable) {
             return $this->data(['courses' => []]);
         }
 
@@ -266,6 +254,53 @@ class StudyController extends Controller
             ];
         }
 
+        if ($includeAvailable) {
+            $courses = array_map(
+                fn (array $course) => [
+                    ...$course,
+                    'enrolled' => true,
+                ],
+                $courses
+            );
+
+            $available = Lesson::query()
+                ->where('is_published', true)
+                ->whereNotIn('id', $lessonIds)
+                ->select([
+                    'id',
+                    'slug',
+                    'title',
+                    'cover_image',
+                ])
+                ->withCount([
+                    'publishedTopics as available_topic_count' =>
+                        fn ($query) => $query
+                            ->where('modules.is_published', true),
+                ])
+                ->orderBy('title')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($available as $lesson) {
+                $courses[] = [
+                    'slug' => $lesson->slug,
+                    'title' => $lesson->title,
+                    'cover_image_url' => $media->publicFileUrl(
+                        $lesson->cover_image
+                    ),
+                    'enrolled' => false,
+                    'can_start' => true,
+                    'lesson_completed' => false,
+                    'completed_topic_count' => 0,
+                    'total_topic_count' => (int) $lesson->available_topic_count,
+                    'next_title' => null,
+                    'final_quiz_score' => null,
+                    'certificate_issued' => false,
+                    'certificate_eligible' => false,
+                ];
+            }
+        }
+
         return $this->data(['courses' => $courses]);
     }
 
@@ -294,6 +329,40 @@ class StudyController extends Controller
         }
 
         return $this->status($request, $lesson);
+    }
+
+    /**
+     * Independent reading access for authenticated students.
+     * Reading does not enroll a student or award progress.
+     */
+    public function readTopic(
+        Request $request,
+        Lesson $lesson,
+        string $slug,
+        MobileLessonTopicMedia $media
+    ): JsonResponse {
+        $student = $this->student($request);
+
+        abort_unless($lesson->is_published, 404);
+
+        $topic = $this->modules($lesson)
+            ->flatMap(fn ($module) => $module->publishedTopics)
+            ->firstWhere('slug', $slug);
+
+        abort_unless($topic, 404);
+
+        return $this->data([
+            'title' => $topic->title,
+            'content' => PublicContentController::plain($topic->content),
+            'content_html' => $media->contentHtml($topic->content),
+            'video_url' => $media->videoUrl($topic->video_url),
+            'pdf_url' => $media->publicFileUrl($topic->pdf),
+            'cover_image_url' => $media->publicFileUrl($lesson->cover_image),
+            'completed' => $topic->isCompletedBy($student),
+            'read_only' => true,
+            'can_complete' => false,
+            'quiz' => null,
+        ]);
     }
 
     public function topic(Request $request, Lesson $lesson, string $slug, MobileLessonTopicMedia $media): JsonResponse
