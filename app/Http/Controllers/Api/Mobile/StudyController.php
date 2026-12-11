@@ -214,7 +214,9 @@ class StudyController extends Controller
             ])
             ->get();
 
-        if ($enrollments->isEmpty()) {
+        $includeAvailable = $request->boolean('include_available');
+
+        if ($enrollments->isEmpty() && ! $includeAvailable) {
             return $this->data(['courses' => []]);
         }
 
@@ -250,6 +252,53 @@ class StudyController extends Controller
                 'certificate_issued' => $certificateIssued,
                 'certificate_eligible' => ! $certificateIssued && $completed,
             ];
+        }
+
+        if ($includeAvailable) {
+            $courses = array_map(
+                fn (array $course) => [
+                    ...$course,
+                    'enrolled' => true,
+                ],
+                $courses
+            );
+
+            $available = Lesson::query()
+                ->where('is_published', true)
+                ->whereNotIn('id', $lessonIds)
+                ->select([
+                    'id',
+                    'slug',
+                    'title',
+                    'cover_image',
+                ])
+                ->withCount([
+                    'publishedTopics as available_topic_count' =>
+                        fn ($query) => $query
+                            ->where('modules.is_published', true),
+                ])
+                ->orderBy('title')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($available as $lesson) {
+                $courses[] = [
+                    'slug' => $lesson->slug,
+                    'title' => $lesson->title,
+                    'cover_image_url' => $media->publicFileUrl(
+                        $lesson->cover_image
+                    ),
+                    'enrolled' => false,
+                    'can_start' => true,
+                    'lesson_completed' => false,
+                    'completed_topic_count' => 0,
+                    'total_topic_count' => (int) $lesson->available_topic_count,
+                    'next_title' => null,
+                    'final_quiz_score' => null,
+                    'certificate_issued' => false,
+                    'certificate_eligible' => false,
+                ];
+            }
         }
 
         return $this->data(['courses' => $courses]);

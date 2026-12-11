@@ -274,6 +274,112 @@ class MobileStudyTest extends TestCase
         $this->getJson($base)->assertUnauthorized();
     }
 
+    public function test_all_published_courses_are_available_without_automatic_enrollment(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $first = Lesson::create([
+            'title' => 'Biblia',
+            'slug' => 'biblia',
+            'is_published' => true,
+        ]);
+
+        $second = Lesson::create([
+            'title' => 'Kuomba',
+            'slug' => 'kuomba',
+            'is_published' => true,
+        ]);
+
+        Lesson::create([
+            'title' => 'Draft Course',
+            'slug' => 'draft-course',
+            'is_published' => false,
+        ]);
+
+        $module = $first->modules()->create([
+            'title' => 'Published Module',
+            'order' => 1,
+            'is_published' => true,
+        ]);
+
+        $this->topic($module, 'published-topic');
+
+        $this->topic($module, 'draft-topic')
+            ->update(['is_published' => false]);
+
+        $hidden = $first->modules()->create([
+            'title' => 'Draft Module',
+            'order' => 2,
+            'is_published' => false,
+        ]);
+
+        $this->topic($hidden, 'hidden-topic');
+
+        $endpoint = '/api/mobile/v1/study/my-courses';
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertUnauthorized();
+
+        $this->withToken(
+            $student->createToken(
+                'Course availability test',
+                ['study']
+            )->plainTextToken
+        );
+
+        $this->getJson($endpoint)
+            ->assertOk()
+            ->assertJsonCount(0, 'data.courses');
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses')
+            ->assertJsonPath('data.courses.0.slug', 'biblia')
+            ->assertJsonPath('data.courses.0.enrolled', false)
+            ->assertJsonPath('data.courses.0.total_topic_count', 1)
+            ->assertJsonPath('data.courses.0.completed_topic_count', 0)
+            ->assertJsonPath('data.courses.0.certificate_eligible', false)
+            ->assertJsonPath('data.courses.1.enrolled', false);
+
+        $this->assertDatabaseCount('lesson_enrollments', 0);
+        $this->assertDatabaseCount('lesson_progress', 0);
+        $this->assertDatabaseCount('certificates', 0);
+
+        $this->postJson(
+            '/api/mobile/v1/study/lessons/biblia/enroll'
+        )->assertOk();
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses')
+            ->assertJsonPath('data.courses.0.enrolled', true)
+            ->assertJsonPath('data.courses.1.enrolled', false);
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+
+        Lesson::create([
+            'title' => 'Unabii',
+            'slug' => 'unabii',
+            'is_published' => true,
+        ]);
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(3, 'data.courses');
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+
+        $second->update(['is_published' => false]);
+
+        $this->getJson($endpoint.'?include_available=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.courses');
+
+        $this->assertDatabaseCount('lesson_enrollments', 1);
+    }
+
     public function test_student_can_enroll_in_multiple_independent_courses(): void
     {
         $student = User::factory()->create([
