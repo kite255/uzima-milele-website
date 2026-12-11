@@ -14,6 +14,7 @@ class GoogleStudentIdentityService
         string $subject,
         string $email,
         ?string $name = null,
+        bool $studentsOnly = true,
     ): ?User {
         $email = strtolower(trim($email));
 
@@ -30,13 +31,13 @@ class GoogleStudentIdentityService
         // invoking this service.
         try {
             return $this->resolveIdentity(
-                $subject, $email, $name
+                $subject, $email, $name, $studentsOnly
             );
         } catch (UniqueConstraintViolationException) {
             // A simultaneous registration may have created
             // the account. Resolve again without duplication.
             return $this->resolveIdentity(
-                $subject, $email, $name
+                $subject, $email, $name, $studentsOnly
             );
         }
     }
@@ -45,9 +46,10 @@ class GoogleStudentIdentityService
         string $subject,
         string $email,
         ?string $name,
+        bool $studentsOnly,
     ): ?User {
         return DB::transaction(function () use (
-            $subject, $email, $name
+            $subject, $email, $name, $studentsOnly
         ) {
             $linked = User::query()
                 ->where('google_id', $subject)
@@ -55,7 +57,8 @@ class GoogleStudentIdentityService
                 ->first();
 
             if ($linked) {
-                return $linked->role === 'student'
+                return ! $studentsOnly ||
+                    $linked->role === 'student'
                     ? $linked : null;
             }
 
