@@ -208,6 +208,8 @@ class StudyController extends Controller
                     'lesson' => ['slug' => $lesson->slug, 'title' => $lesson->title],
                     'topic' => $topic ? ['slug' => $topic->slug, 'title' => $topic->title] : null,
                     'quiz' => $this->quizSummary($quiz),
+                    'completed_topic_count' => $progress['completed_topics']->count(),
+                    'total_topic_count' => $progress['total_topic_count'],
                 ]);
             }
         }
