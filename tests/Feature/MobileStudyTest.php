@@ -177,7 +177,12 @@ class MobileStudyTest extends TestCase
         $token = $this->postJson('/api/mobile/v1/study/login', [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertOk()->json('data.token');
+        ])->assertOk()
+            ->assertJsonPath('data.name', $user->name)
+            ->assertJsonStructure([
+                'data' => ['token', 'name', 'expires_at'],
+            ])
+            ->json('data.token');
 
         $this->withToken($token)->getJson($resume)->assertOk()->assertJsonPath('data.lesson', null);
         $this->getJson($base)->assertOk()->assertJsonPath('data.enrolled', false);
@@ -1043,7 +1048,13 @@ class MobileStudyTest extends TestCase
             $newStudent->fresh()->google_id
         );
 
-        $token = $this->postJson($endpoint, ['id_token' => $signed()])->assertOk()->json('data.token');
+        $token = $this->postJson($endpoint, ['id_token' => $signed()])
+            ->assertOk()
+            ->assertJsonPath('data.name', $student->name)
+            ->assertJsonStructure([
+                'data' => ['token', 'name', 'expires_at'],
+            ])
+            ->json('data.token');
         $this->assertSame($subject, $student->fresh()->google_id);
         $this->assertSame($websiteClientId, config('services.google.client_id'));
         $this->withToken($token)->getJson('/api/mobile/v1/study/resume')->assertOk();
