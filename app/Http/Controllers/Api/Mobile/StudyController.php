@@ -107,10 +107,21 @@ class StudyController extends Controller
 
     private function studySession(User $student): JsonResponse
     {
-        $token = $student->createToken('Uzima Milele Flutter', ['study'], now()->addDay());
+        $expiresAt = now()->addDay();
 
-        return response()->json(['data' => ['token' => $token->plainTextToken]])
-            ->header('Cache-Control', 'no-store');
+        $token = $student->createToken(
+            'Uzima Milele Flutter',
+            ['study'],
+            $expiresAt
+        );
+
+        return response()->json([
+            'data' => [
+                'token' => $token->plainTextToken,
+                'name' => $student->name,
+                'expires_at' => $expiresAt->toIso8601String(),
+            ],
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function logout(Request $request)
