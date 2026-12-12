@@ -190,7 +190,10 @@ class MobileStudyTest extends TestCase
         $this->postJson($base.'/enroll')->assertOk()->assertJsonPath('data.enrolled', true);
         $this->postJson($base.'/enroll')->assertOk();
         $this->assertDatabaseCount('lesson_enrollments', 1);
-        $this->getJson($resume)->assertOk()->assertJsonPath('data.topic.slug', 'imani');
+        $this->getJson($resume)->assertOk()
+            ->assertJsonPath('data.topic.slug', 'imani')
+            ->assertJsonPath('data.completed_topic_count', 0)
+            ->assertJsonPath('data.total_topic_count', 2);
         $this->getJson($base)->assertOk()->assertJsonPath('data.locked_topics', ['tumaini']);
         $this->getJson($base.'/topics/tumaini')->assertForbidden();
         $quiz = $topic->quiz()->create(['is_published' => true, 'is_required' => true]);
