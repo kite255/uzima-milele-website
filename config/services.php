@@ -40,6 +40,7 @@ return [
 
   'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
+        'mobile_web_client_id' => env('GOOGLE_MOBILE_WEB_CLIENT_ID'),
         'median_client_id' => env('MEDIAN_GOOGLE_CLIENT_ID'),
         'median_login_enabled' => env('MEDIAN_GOOGLE_LOGIN_ENABLED', false),
         'median_android_client_id' => env('MEDIAN_GOOGLE_ANDROID_CLIENT_ID'),
