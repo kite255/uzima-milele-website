@@ -247,7 +247,7 @@ class LessonCompletionTest extends TestCase
         $this->assertTrue($lesson->fresh()->isCompletedBy($user));
     }
 
-    public function test_prerequisite_lesson_remains_locked_until_previous_lesson_is_completed(): void
+    public function test_courses_remain_independent_regardless_of_previous_lesson_completion(): void
     {
         $user = User::factory()->create();
         $firstLesson = $this->createLesson('First Lesson');
@@ -256,7 +256,7 @@ class LessonCompletionTest extends TestCase
         $topic = $this->createTopic($module);
 
         $this->assertFalse($firstLesson->fresh()->isCompletedBy($user));
-        $this->assertFalse($secondLesson->fresh()->canBeStartedBy($user));
+        $this->assertTrue($secondLesson->fresh()->canBeStartedBy($user));
 
         $this->completeTopic($user, $firstLesson, $topic);
 

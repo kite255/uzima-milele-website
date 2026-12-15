@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\Mobile;
 use App\Http\Controllers\Controller;
 use App\Models\Devotion;
 use App\Models\Lesson;
+use App\Models\Testimonial;
+use Illuminate\Support\Facades\Storage;
 use App\Models\WatotoVideo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -160,6 +162,7 @@ class PublicContentController extends Controller
                     'level' => (string) (
                         $item->level ?? ''
                     ),
+                    'cover_image_url' => self::lessonCoverUrl($item),
                     'date' => $item->created_at
                         ?->format('Y-m-d') ?? '',
                     'url' => route('lessons.show', [
@@ -181,6 +184,12 @@ class PublicContentController extends Controller
             ->where('slug', $slug)
             ->where('is_published', true)
             ->with([
+                'finalQuiz' => fn ($query) => $query
+                    ->where('is_published', true)
+                    ->withCount([
+                        'questions as active_questions_count' => fn ($questions) => $questions->active(),
+                    ]),
+
                 'modules' => fn ($query) => $query
                     ->where('is_published', true)
                     ->orderBy('order'),
@@ -190,6 +199,8 @@ class PublicContentController extends Controller
                     ->orderBy('order'),
             ])
             ->firstOrFail();
+
+        $finalQuiz = $item->finalQuiz;
 
         return response()->json([
             'data' => [
@@ -209,6 +220,15 @@ class PublicContentController extends Controller
                 ),
                 'date' => $item->created_at
                     ?->format('Y-m-d') ?? '',
+
+                'duration_label' => $item->estimated_duration_label,
+                'cover_image_url' => self::lessonCoverUrl($item),
+                'certificate_available' => $item->modules->isNotEmpty(),
+                'final_quiz' => $finalQuiz ? [
+                    'question_count' => (int) $finalQuiz->active_questions_count,
+                    'pass_mark' => $finalQuiz->pass_mark,
+                    'required_for_certificate' => $finalQuiz->is_required,
+                ] : null,
 
                 'modules' => $item->modules->map(
                     static fn ($module) => [
@@ -322,6 +342,40 @@ class PublicContentController extends Controller
     {
         return $videoId
             ? "https://img.youtube.com/vi/{$videoId}/hqdefault.jpg"
+            : null;
+    }
+    public function testimonials(): JsonResponse
+    {
+        $items = Testimonial::query()
+            ->where('is_published', true)
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'data' => $items->map(
+                static fn (Testimonial $item) => [
+                    'title' => (string) (
+                        $item->title ?: $item->name ?: 'Ushuhuda'
+                    ),
+                    'excerpt' => Str::limit(
+                        self::plain($item->message),
+                        170
+                    ),
+                    'content' => self::plain(
+                        $item->message
+                    ),
+                    'date' => $item->created_at
+                        ?->format('Y-m-d') ?? '',
+                ]
+            )->values(),
+        ]);
+    }
+
+    private static function lessonCoverUrl(Lesson $item): ?string
+    {
+        return $item->cover_image
+            ? url(Storage::disk('public')->url($item->cover_image))
             : null;
     }
 }
