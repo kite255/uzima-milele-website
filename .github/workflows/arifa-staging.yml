@@ -1,0 +1,32 @@
+name: Arifa release checks
+on:
+  push:
+    branches: [release/arifa-2210]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: testing
+      ARIFA_ENABLED: 'true'
+      ARIFA_SEND: 'false'
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, gd, sqlite3, pdo_sqlite, zip, bcmath
+      - run: |
+          find app config database tests -iname '*arifa*.php' -exec php -l {} \;
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php artisan package:discover
+          vendor/bin/phpunit tests/Feature/ArifaTest.php
