@@ -2,7 +2,7 @@
 <x-filament::section heading="Tangazo jipya">
 <p>{{ config('arifa.send') && \App\Services\Arifa::project() ? 'Firebase imewashwa.' : 'Arifa ndani ya programu pekee. Firebase imezimwa.' }}</p>
 <form wire:submit="schedule" class="space-y-4">
-<label class="block">Kichwa<input required maxlength="120" class="block w-full rounded-lg text-gray-900" wire:model="heading"></label>
+<label class="block">Kichwa<input required maxlength="120" class="block w-full rounded-lg text-gray-900" wire:model="noticeTitle"></label>
 <label class="block">Ujumbe<textarea required maxlength="500" class="block w-full rounded-lg text-gray-900" wire:model="message"></textarea></label>
 <label class="block">Muda wa Tanzania (acha wazi kwa sasa)<input class="block rounded-lg text-gray-900" type="datetime-local" wire:model="scheduled"></label>
 @foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach

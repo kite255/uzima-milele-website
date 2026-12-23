@@ -11,7 +11,7 @@ class ArifaCenter extends Page
     protected static ?string $navigationIcon='heroicon-o-bell';
     protected static ?string $title='Arifa za simu';
     protected static string $view='filament.pages.arifa-center';
-    public string $heading='';
+    public string $noticeTitle='';
     public string $message='';
     public string $scheduled='';
     #[\Livewire\Attributes\Locked]
@@ -25,13 +25,13 @@ class ArifaCenter extends Page
     }
     public function schedule():void{
         abort_unless(static::canAccess(),403);
-        $this->validate(['heading'=>'required|string|max:120','message'=>'required|string|max:500','scheduled'=>'nullable|date_format:Y-m-d\\TH:i']);
+        $this->validate(['noticeTitle'=>'required|string|max:120','message'=>'required|string|max:500','scheduled'=>'nullable|date_format:Y-m-d\\TH:i']);
         $now=Clock::now('UTC');
         $due=$this->scheduled?Clock::parse($this->scheduled,Arifa::TZ)->utc():$now;
         if($due->lt($now->startOfMinute())){$this->addError('scheduled','Chagua muda ujao.');return;}
         DB::table('arifa_items')->insertOrIgnore(['id'=>$this->draftId,'source'=>'general:'.$this->draftId,'kind'=>'general',
-            'title'=>trim($this->heading),'body'=>trim($this->message),'due'=>$due]);
-        $this->reset('heading','message','scheduled');
+            'title'=>trim($this->noticeTitle),'body'=>trim($this->message),'due'=>$due]);
+        $this->reset('noticeTitle','message','scheduled');
         $this->draftId=(string)Str::uuid();
     }
     public function withdraw(string $id):void{
