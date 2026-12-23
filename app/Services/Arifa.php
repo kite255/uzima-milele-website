@@ -19,7 +19,7 @@ class Arifa
         if(app()->environment('local','staging'))return 'uzima-milele-development';
         if(!app()->environment('production'))return null;
         $project=(string)config('arifa.project');
-        return preg_match('/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/D',$project) && $project!=='uzima-milele-development' ? $project : null;
+        return $project==='uzima-milele' ? $project : null;
     }
     private static function items(){return DB::table('arifa_items');}
     public function capture(string $kind,$item,bool $deleted=false):void {

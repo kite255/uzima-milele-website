@@ -28,7 +28,7 @@ class ArifaTransport
             ->post('https://fcm.googleapis.com/v1/projects/'.$project.'/messages:send',[
               'message'=>['topic'=>'uzima_public_'.$row->kind.'_v1','data'=>$data,
               'notification'=>['title'=>$row->title,'body'=>$row->body],
-              'android'=>['notification'=>['channel_id'=>app()->environment('production')?'uzima_general_v1':'uzima_dev_general_v1','icon'=>'ic_stat_uzima_milele']]]]);
+              'android'=>['notification'=>['channel_id'=>app()->environment('production')?'uzima_public_general_v1':'uzima_dev_general_v1','icon'=>'ic_stat_uzima_milele']]]]);
         return $response->status();
     }
 }

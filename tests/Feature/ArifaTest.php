@@ -39,8 +39,8 @@ class ArifaTest extends TestCase {
                 config(['arifa.project'=>$v]);
                 $this->assertNull(Arifa::project());
             }
-            config(['arifa.project'=>'example-prod-123']);
-            $this->assertSame('example-prod-123',Arifa::project());
+            config(['arifa.project'=>'uzima-milele']);
+            $this->assertSame('uzima-milele',Arifa::project());
         }finally{$this->app['env']='testing';}
         Http::assertNothingSent();
     }

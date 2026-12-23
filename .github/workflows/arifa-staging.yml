@@ -28,5 +28,6 @@ jobs:
           find app config database tests -iname '*arifa*.php' -exec php -l {} \;
           composer install --no-interaction --prefer-dist --no-progress --no-scripts
           export APP_KEY="base64:$(openssl rand -base64 32)"
+          mkdir -p storage/framework/{cache/data,sessions,views} storage/logs bootstrap/cache
           php artisan package:discover
           vendor/bin/phpunit tests/Feature/ArifaTest.php
