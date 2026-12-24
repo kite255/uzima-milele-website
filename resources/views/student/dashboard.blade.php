@@ -516,7 +516,7 @@
                                     Ulijiunga:
 
                                     <span class="font-bold text-navy">
-                                        {{ Carbon::parse($enrolledAt)->format('d M Y, H:i') }}
+                                        {{ \App\Support\EatDisplay::stamp(Carbon::parse($enrolledAt)) }}
                                     </span>
 
                                 </p>
@@ -739,7 +739,7 @@
                                             </p>
 
                                             <p class="font-black text-navy mt-1">
-                                                {{ Carbon::parse($targetCompletionDate)->format('d M Y') }}
+                                                {{ Carbon::parse($targetCompletionDate)->format(\App\Support\EatDisplay::DATE) }}
                                             </p>
 
                                         </div>

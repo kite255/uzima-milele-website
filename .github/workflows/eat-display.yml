@@ -1,0 +1,29 @@
+name: EAT display checks
+on:
+  push:
+    branches: [feature/eat-display-2211]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          php -l app/Support/EatDisplay.php
+          php -l resources/views/student/dashboard.blade.php
+          php -l resources/views/instructor/partials/dashboard-content.blade.php
+          php -l app/Filament/Resources/LessonEnrollmentResource.php
+          php -l app/Filament/Resources/PrayerRequestResource.php
+          php -l app/Filament/Resources/EmailCampaignResource.php
+          php -l app/Filament/Resources/UserResource.php
+          php -l app/Filament/Resources/LessonResource.php
+          php -l app/Filament/Resources/DevotionResource.php
+          php -l app/Services/Email/CampaignExportService.php
+          php -l tests/eat_display_check.php
+          php tests/eat_display_check.php
+      - run: |
+          composer install --no-plugins --no-scripts --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-intl
+          php -r 'require "vendor/autoload.php"; $compiler = new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem, sys_get_temp_dir()); foreach(array_slice($argv,1) as $file) { $compiler->compile($file); passthru("php -l ".escapeshellarg($compiler->getCompiledPath($file)), $rc); if ($rc) exit($rc); }' resources/views/student/dashboard.blade.php resources/views/instructor/partials/dashboard-content.blade.php

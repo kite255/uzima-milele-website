@@ -270,7 +270,7 @@ class LessonEnrollmentResource extends Resource
 
                 Tables\Columns\TextColumn::make('target_completion_date')
                     ->label('Target Date')
-                    ->date('d M Y')
+                    ->date(\App\Support\EatDisplay::DATE)
                     ->placeholder('—')
                     ->sortable()
                     ->toggleable(),
@@ -282,12 +282,12 @@ class LessonEnrollmentResource extends Resource
 
                 Tables\Columns\TextColumn::make('enrolled_at')
                     ->label('Enrolled At')
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Created')
-                    ->dateTime('d M Y, H:i')
+                    ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                     ->sortable()
                     ->toggleable(
                         isToggledHiddenByDefault: true

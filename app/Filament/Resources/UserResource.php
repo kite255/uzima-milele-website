@@ -217,7 +217,7 @@ class UserResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Joined')
-                    ->dateTime('d M, Y')
+                    ->dateTime(\App\Support\EatDisplay::DATE, \App\Support\EatDisplay::ZONE)
                     ->sortable(),
 
             ])
