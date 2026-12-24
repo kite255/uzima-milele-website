@@ -1,0 +1,38 @@
+name: EAT display checks
+on:
+  push:
+    branches: [feature/eat-production-2211]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, zip, mbstring
+          coverage: none
+      - run: |
+          php -l app/Support/EatDisplay.php
+          php -l resources/views/student/dashboard.blade.php
+          php -l resources/views/instructor/partials/dashboard-content.blade.php
+          php -l app/Filament/Resources/LessonEnrollmentResource.php
+          php -l app/Filament/Resources/PrayerRequestResource.php
+          php -l app/Filament/Resources/EmailCampaignResource.php
+          php -l app/Filament/Resources/UserResource.php
+          php -l app/Filament/Resources/LessonResource.php
+          php -l app/Filament/Resources/DevotionResource.php
+          php -l app/Services/Email/CampaignExportService.php
+          php -l tests/eat_display_check.php
+          php tests/eat_display_check.php
+      - run: |
+          composer install --no-plugins --no-scripts --no-interaction --prefer-dist --no-progress
+          mkdir -p storage/framework/{views,sessions,cache/data} storage/logs bootstrap/cache
+          export VIEW_COMPILED_PATH="$PWD/storage/framework/views"
+          export APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $compiler=$app->make("blade.compiler"); foreach(array_slice($argv,1) as $file) { $compiler->compile($file); passthru("php -l ".escapeshellarg($compiler->getCompiledPath($file)), $rc); if ($rc) exit($rc); }' resources/views/student/dashboard.blade.php resources/views/instructor/partials/dashboard-content.blade.php resources/views/filament/pages/arifa-center.blade.php

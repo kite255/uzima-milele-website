@@ -300,7 +300,7 @@ class DevotionResource extends Resource
                     ->sortable(),
                 TextColumn::make('published_at')
                     ->label('Publication Date')
-                    ->date('d M Y')
+                    ->date(\App\Support\EatDisplay::DATE)
                     ->placeholder('Not scheduled')
                     ->sortable()
                     ->width('150px')

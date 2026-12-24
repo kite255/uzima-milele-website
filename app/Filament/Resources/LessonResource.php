@@ -520,7 +520,7 @@ class LessonResource extends Resource
 
                 Tables\Columns\TextColumn::make('course_deadline')
                     ->label('Deadline')
-                    ->date('d M Y')
+                    ->date(\App\Support\EatDisplay::DATE)
                     ->placeholder('—')
                     ->sortable()
                     ->toggleable(),
@@ -547,7 +547,7 @@ class LessonResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Created')
-                    ->dateTime('d M, Y')
+                    ->dateTime(\App\Support\EatDisplay::DATE, \App\Support\EatDisplay::ZONE)
                     ->sortable(),
 
             ])

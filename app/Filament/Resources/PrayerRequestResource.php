@@ -131,7 +131,7 @@ class PrayerRequestResource extends Resource
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Submitted')
-                    ->dateTime('d M Y H:i')
+                    ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                     ->sortable(),
             ])
             ->defaultSort('created_at', 'desc')

@@ -398,11 +398,7 @@ class EmailCampaignResource extends Resource
                                         && $record->scheduled_at
                                     ) {
                                         return 'Imepangwa kutumwa: '
-                                            . $record
-                                                ->scheduled_at
-                                                ->format(
-                                                    'd M Y, H:i'
-                                                );
+                                            . \App\Support\EatDisplay::stamp($record->scheduled_at);
                                     }
 
                                     return 'Hakuna ratiba ya kutuma iliyowekwa.';
@@ -637,14 +633,14 @@ class EmailCampaignResource extends Resource
                             'created_at'
                         )
                             ->label('Tarehe ya Kutengenezwa')
-                            ->dateTime('d M Y H:i')
+                            ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                             ->placeholder('—'),
 
                         Infolists\Components\TextEntry::make(
                             'scheduled_at'
                         )
                             ->label('Imepangwa Kutumwa')
-                            ->dateTime('d M Y H:i')
+                            ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                             ->placeholder('—'),
                     ])
                     ->columns([
@@ -851,7 +847,7 @@ class EmailCampaignResource extends Resource
                             'queued_at'
                         )
                             ->label('Iliwekwa Foleni')
-                            ->dateTime('d M Y H:i')
+                            ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                             ->placeholder('—'),
 
                         Infolists\Components\TextEntry::make(
@@ -860,7 +856,7 @@ class EmailCampaignResource extends Resource
                             ->label(
                                 'Uwasilishaji Ulikamilika'
                             )
-                            ->dateTime('d M Y H:i')
+                            ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                             ->placeholder('—'),
                     ])
                     ->columns([
@@ -1027,7 +1023,7 @@ class EmailCampaignResource extends Resource
                     'scheduled_at'
                 )
                     ->label('Ratiba')
-                    ->dateTime('d M Y H:i')
+                    ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                     ->placeholder('—')
                     ->sortable()
                     ->toggleable(),
@@ -1126,7 +1122,7 @@ class EmailCampaignResource extends Resource
                     'created_at'
                 )
                     ->label('Imeundwa')
-                    ->dateTime('d M Y H:i')
+                    ->dateTime(\App\Support\EatDisplay::STAMP, \App\Support\EatDisplay::ZONE)
                     ->sortable()
                     ->toggleable(),
             ])
@@ -1617,11 +1613,7 @@ class EmailCampaignResource extends Resource
                                     )
                                     ->body(
                                         'Itatumwa tarehe '
-                                        . $campaign
-                                            ->scheduled_at
-                                            ->format(
-                                                'd M Y, H:i'
-                                            )
+                                        . \App\Support\EatDisplay::stamp($campaign->scheduled_at)
                                         . '.'
                                     )
                                     ->success()

@@ -194,7 +194,7 @@
                                             </span>
 
                                             <p class="mt-2 text-sm font-bold text-gray-700">
-                                                {{ $dueFollowUp->next_follow_up_at?->format('d M Y, H:i') }}
+                                                {{ \App\Support\EatDisplay::stamp($dueFollowUp->next_follow_up_at) }}
                                             </p>
 
                                         </td>
@@ -431,7 +431,7 @@
                                                 </td>
 
                                                 <td class="px-6 py-4 text-sm text-gray-600">
-                                                    {{ $unassignedEnrollment->enrolled_at?->format('d M Y') ?? '—' }}
+                                                    {{ $unassignedEnrollment->enrolled_at?->format(\App\Support\EatDisplay::DATE) ?? '—' }}
                                                 </td>
 
                                                 <td class="px-6 py-4">
@@ -581,7 +581,7 @@
                                         </td>
 
                                         <td class="px-6 py-4 text-sm text-gray-600">
-                                            {{ $studentEnrollment->enrolled_at?->format('d M Y') ?? '—' }}
+                                            {{ $studentEnrollment->enrolled_at?->format(\App\Support\EatDisplay::DATE) ?? '—' }}
                                         </td>
 
                                         <td class="px-6 py-4">
@@ -740,7 +740,7 @@
                                 <p class="mt-1 text-xs text-gray-500">
                                     {{ $question->lesson?->title ?? 'Lesson' }}
                                     ·
-                                    {{ $question->created_at?->format('d M Y, H:i') }}
+                                    {{ \App\Support\EatDisplay::stamp($question->created_at) }}
                                 </p>
 
                                 <p class="mt-3 text-gray-700">

@@ -37,15 +37,15 @@ class CampaignExportService
                             $recipient->email,
                             $recipient->name,
                             $recipient->status,
-                            optional($recipient->sent_at)?->toIso8601String(),
-                            optional($recipient->failed_at)?->toIso8601String(),
-                            optional($recipient->first_opened_at)?->toIso8601String(),
-                            optional($recipient->last_opened_at)?->toIso8601String(),
+                            \App\Support\EatDisplay::local($recipient->sent_at)?->format(\DATE_ATOM),
+                            \App\Support\EatDisplay::local($recipient->failed_at)?->format(\DATE_ATOM),
+                            \App\Support\EatDisplay::local($recipient->first_opened_at)?->format(\DATE_ATOM),
+                            \App\Support\EatDisplay::local($recipient->last_opened_at)?->format(\DATE_ATOM),
                             $recipient->open_count,
-                            optional($recipient->first_clicked_at)?->toIso8601String(),
-                            optional($recipient->last_clicked_at)?->toIso8601String(),
+                            \App\Support\EatDisplay::local($recipient->first_clicked_at)?->format(\DATE_ATOM),
+                            \App\Support\EatDisplay::local($recipient->last_clicked_at)?->format(\DATE_ATOM),
                             $recipient->click_count,
-                            optional($recipient->unsubscribed_at)?->toIso8601String(),
+                            \App\Support\EatDisplay::local($recipient->unsubscribed_at)?->format(\DATE_ATOM),
                         ]);
                     }
                 });

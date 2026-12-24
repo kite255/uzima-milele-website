@@ -14,7 +14,7 @@
 @foreach($totals as $total)<span class="mr-4">{{ $total->status }} ({{ $total->n }})</span>@endforeach
 <div class="overflow-x-auto"><table class="w-full text-left"><thead><tr><th>Arifa</th><th>Muda (EAT)</th><th>Hali</th><th></th></tr></thead><tbody>
 @foreach($entries as $entry)
-<tr><td class="py-3">{{ $entry->title }}</td><td>{{ \Carbon\CarbonImmutable::parse($entry->due,'UTC')->setTimezone('Africa/Dar_es_Salaam')->format('d/m/Y H:i') }}</td>
+<tr><td class="py-3">{{ $entry->title }}</td><td>{{ \App\Support\EatDisplay::stamp(\Carbon\CarbonImmutable::parse($entry->due,'UTC')) }}</td>
 <td>{{ $entry->status }} {{ $entry->http_code }}</td><td>
 @if($entry->kind==='general' && $entry->status==='pending')
 <button wire:click="withdraw('{{ $entry->id }}')" wire:confirm="Ondoa tangazo hili?">Ondoa</button>
