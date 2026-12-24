@@ -31,4 +31,6 @@ jobs:
           php tests/eat_display_check.php
       - run: |
           composer install --no-plugins --no-scripts --no-interaction --prefer-dist --no-progress
-          php -r 'require "vendor/autoload.php"; $compiler = new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem, sys_get_temp_dir()); foreach(array_slice($argv,1) as $file) { $compiler->compile($file); passthru("php -l ".escapeshellarg($compiler->getCompiledPath($file)), $rc); if ($rc) exit($rc); }' resources/views/student/dashboard.blade.php resources/views/instructor/partials/dashboard-content.blade.php
+          export APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $compiler=$app->make("blade.compiler");' foreach(array_slice($argv,1) as $file) { $compiler->compile($file); passthru("php -l ".escapeshellarg($compiler->getCompiledPath($file)), $rc); if ($rc) exit($rc); }' resources/views/student/dashboard.blade.php resources/views/instructor/partials/dashboard-content.blade.php
