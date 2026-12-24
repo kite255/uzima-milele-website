@@ -11,6 +11,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, zip, mbstring
+          coverage: none
       - run: |
           php -l app/Support/EatDisplay.php
           php -l resources/views/student/dashboard.blade.php
@@ -25,5 +30,5 @@ jobs:
           php -l tests/eat_display_check.php
           php tests/eat_display_check.php
       - run: |
-          composer install --no-plugins --no-scripts --no-interaction --prefer-dist --no-progress --ignore-platform-req=ext-intl
+          composer install --no-plugins --no-scripts --no-interaction --prefer-dist --no-progress
           php -r 'require "vendor/autoload.php"; $compiler = new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem, sys_get_temp_dir()); foreach(array_slice($argv,1) as $file) { $compiler->compile($file); passthru("php -l ".escapeshellarg($compiler->getCompiledPath($file)), $rc); if ($rc) exit($rc); }' resources/views/student/dashboard.blade.php resources/views/instructor/partials/dashboard-content.blade.php
