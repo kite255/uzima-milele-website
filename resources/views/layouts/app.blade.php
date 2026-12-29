@@ -117,7 +117,7 @@
     ></script>
 
     <div
-        class="elfsight-app-3a148ff9-1e5a-4372-9098-4aed0e13b872"
+        class="elfsight-app-df5011f7-4936-48d5-a7dc-567707f7f8fd"
         data-elfsight-app-lazy
     ></div>
 
@@ -131,7 +131,7 @@
             // Never shift the full chat window or unrelated third-party widgets.
             const offset = 'calc(100px + env(safe-area-inset-bottom, 0px))';
             const launcherSelector = '[class*="FloatingButton__FloatingButtonContainer"]';
-            const widgetId = '3a148ff9-1e5a-4372-9098-4aed0e13b872';
+            const widgetId = 'df5011f7-4936-48d5-a7dc-567707f7f8fd';
 
             function positionChat() {
                 document.querySelectorAll(launcherSelector).forEach(node => {
