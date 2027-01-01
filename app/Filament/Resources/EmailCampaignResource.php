@@ -90,6 +90,26 @@ class EmailCampaignResource extends Resource
                             ->required()
                             ->live(),
 
+                        Forms\Components\Select::make('email_design')
+                            ->label('Muundo wa Ujumbe')
+                            ->options(EmailCampaign::emailDesignOptions())
+                            ->placeholder('Otomatiki (muundo uliopo)')
+                            ->native(false)
+                            ->rules(['nullable', \Illuminate\Validation\Rule::in(
+                                array_keys(EmailCampaign::emailDesignOptions())
+                            )])
+                            ->visible(
+                                fn (Get $get): bool =>
+                                    $get('type') === EmailCampaign::TYPE_CUSTOM
+                            )
+                            ->dehydrated(
+                                fn (Get $get): bool =>
+                                    $get('type') === EmailCampaign::TYPE_CUSTOM
+                            )
+                            ->helperText(
+                                'Chagua muundo wa barua pepe, au acha otomatiki kutumia muundo uliopo.'
+                            ),
+
                         Forms\Components\Select::make('devotion_id')
                             ->label('Chagua Tafakari')
                             ->relationship(

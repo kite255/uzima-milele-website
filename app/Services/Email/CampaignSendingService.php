@@ -163,6 +163,7 @@ class CampaignSendingService
             'status' => EmailCampaign::STATUS_DRAFT,
             'parent_campaign_id' => $campaign->id,
             'template_id' => $campaign->template_id,
+            'email_design' => $campaign->email_design,
             'created_by' => $createdBy,
             'total_recipients' => 0,
             'sent_count' => 0,

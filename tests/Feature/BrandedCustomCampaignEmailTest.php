@@ -134,6 +134,52 @@ class BrandedCustomCampaignEmailTest extends TestCase
         $this->assertSame(0, $campaign->recipients()->count());
     }
 
+    public function test_explicit_design_overrides_template_and_is_used_in_preview_and_both_mail_paths(): void
+    {
+        $campaign = $this->campaign('children_devotion');
+        $subscriber = EmailSubscriber::query()->create([
+            'name' => 'Neema Mushi',
+            'email' => 'design@example.com',
+            'status' => 'subscribed',
+        ]);
+        $recipient = EmailCampaignRecipient::query()->create([
+            'email_campaign_id' => $campaign->id,
+            'email_subscriber_id' => $subscriber->id,
+            'name' => $subscriber->name,
+            'email' => $subscriber->email,
+            'status' => EmailCampaignRecipient::STATUS_PENDING,
+        ]);
+
+        foreach ([
+            'announcement' => ['Taarifa', '#F7F9FA'],
+            'newsletter' => ['Jarida la Uzima Milele', '#EEF7FB'],
+            'special_event' => ['Ujumbe Maalumu', '#FFF8E8'],
+        ] as $design => [$label, $color]) {
+            $campaign->update(['email_design' => $design]);
+            $campaign = $campaign->fresh();
+
+            $this->assertSame($design, $campaign->customEmailPresentation());
+
+            foreach ([
+                app(CampaignPreviewService::class)->render($campaign),
+                (new CampaignTestMail($campaign, '<p>Test</p>'))->render(),
+                (new CustomCampaignMail($campaign, $recipient))->render(),
+            ] as $html) {
+                $this->assertStringContainsString('class="campaign-title"', $html);
+                $this->assertStringContainsString($label, $html);
+                $this->assertStringContainsString($color, $html);
+            }
+        }
+
+        $campaign->update(['email_design' => null]);
+        $this->assertNull($campaign->fresh()->customEmailPresentation());
+
+        $campaign->update(['email_design' => 'newsletter']);
+        $campaign->update(['type' => EmailCampaign::TYPE_DEVOTION]);
+        $this->assertNull($campaign->fresh()->email_design);
+        $this->assertNull($campaign->fresh()->customEmailPresentation());
+    }
+
     private function campaign(?string $templateType = null, array $overrides = []): EmailCampaign
     {
         $template = $templateType === null ? null : EmailCampaignTemplate::query()->create([
