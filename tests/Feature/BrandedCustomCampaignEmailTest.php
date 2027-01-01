@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\CampaignTestMail;
+use App\Mail\CustomCampaignMail;
+use App\Models\EmailCampaign;
+use App\Models\EmailCampaignRecipient;
+use App\Models\EmailCampaignTemplate;
+use App\Models\EmailSubscriber;
+use App\Services\Email\CampaignPreviewService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BrandedCustomCampaignEmailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_requested_campaign_categories_render_the_branded_design(): void
+    {
+        $presentations = [
+            'general' => ['Taarifa', '#F1F6F8'],
+            'announcement' => ['Taarifa', '#F1F6F8'],
+            'newsletter' => ['Jarida la Uzima Milele', '#EDF7FC'],
+            'special_event' => ['Ujumbe Maalum', '#FFF8E8'],
+        ];
+
+        foreach ($presentations as $type => [$label, $color]) {
+            $campaign = $this->campaign($type);
+            $html = app(CampaignPreviewService::class)->render($campaign);
+
+            $this->assertStringContainsString('class="campaign-title"', $html);
+            $this->assertStringContainsString($label, $html);
+            $this->assertStringContainsString($color, $html);
+            $this->assertStringContainsString('Heri ya Mwaka Mpya', $html);
+            $this->assertStringContainsString('Maudhui ya kampeni', $html);
+            $this->assertStringContainsString(route('privacy-policy'), $html);
+            $this->assertStringNotContainsString('/email/open/', $html);
+            $this->assertStringNotContainsString('/email/unsubscribe/', $html);
+        }
+    }
+
+    public function test_unclassified_custom_campaigns_use_general_design_and_other_templates_keep_legacy_design(): void
+    {
+        $preview = app(CampaignPreviewService::class);
+
+        $this->assertStringContainsString('class="campaign-title"', $preview->render($this->campaign()));
+
+        foreach (['children_devotion', 'lesson_reminder'] as $type) {
+            $campaign = $this->campaign($type);
+
+            $this->assertNull($campaign->customEmailPresentation());
+            $this->assertStringNotContainsString('class="campaign-title"', $preview->render($campaign));
+        }
+
+        $devotion = new EmailCampaign(['type' => EmailCampaign::TYPE_DEVOTION]);
+        $this->assertNull($devotion->customEmailPresentation());
+    }
+
+    public function test_live_email_preserves_personalization_tracking_and_subscription_links(): void
+    {
+        $campaign = $this->campaign('newsletter', [
+            'subject' => 'Habari {{first_name}}',
+            'content' => '<p>Maudhui ya kampeni <a href="https://uzimamilele.or.tz/lessons">Soma somo</a></p>',
+        ]);
+        $subscriber = EmailSubscriber::query()->create([
+            'name' => 'Neema Mushi',
+            'first_name' => 'Neema',
+            'email' => 'neema@example.com',
+            'language' => 'sw',
+            'status' => 'subscribed',
+        ]);
+        $recipient = EmailCampaignRecipient::query()->create([
+            'email_campaign_id' => $campaign->id,
+            'email_subscriber_id' => $subscriber->id,
+            'name' => $subscriber->name,
+            'email' => $subscriber->email,
+            'status' => EmailCampaignRecipient::STATUS_PENDING,
+        ]);
+
+        $html = (new CustomCampaignMail($campaign, $recipient))->render();
+
+        $this->assertStringContainsString('Habari Neema</h1>', $html);
+        $this->assertStringNotContainsString('{{first_name}}', $html);
+        $this->assertStringContainsString('Habari Neema,', $html);
+        $this->assertStringContainsString('/email/click/', $html);
+        $this->assertStringContainsString(route('email-campaigns.open', $recipient->tracking_token), $html);
+        $this->assertStringContainsString(route('email-subscribers.unsubscribe', $subscriber->unsubscribe_token), $html);
+        $this->assertStringContainsString(route('email-subscribers.preferences', $subscriber->unsubscribe_token), $html);
+    }
+
+    public function test_authored_greeting_is_not_repeated_and_unsaved_test_recipient_has_no_tracking(): void
+    {
+        $campaign = $this->campaign('special_event', [
+            'content' => '<p>Wapendwa katika Bwana,</p><p><a href="https://uzimamilele.or.tz/lessons">Maudhui ya kampeni</a></p>',
+        ]);
+        $recipient = new EmailCampaignRecipient([
+            'name' => 'Mjaribio',
+            'email' => 'test@example.com',
+            'status' => EmailCampaignRecipient::STATUS_PENDING,
+        ]);
+
+        $html = (new CustomCampaignMail($campaign, $recipient))->render();
+
+        $this->assertStringContainsString('Wapendwa katika Bwana,', $html);
+        $this->assertStringNotContainsString('Habari Mjaribio,', $html);
+        $this->assertStringContainsString('TEST EMAIL', $html);
+        $this->assertStringContainsString('href="https://uzimamilele.or.tz/lessons"', $html);
+        $this->assertStringNotContainsString('/email/click/', $html);
+        $this->assertStringNotContainsString('/email/open/', $html);
+        $this->assertStringNotContainsString('/email/unsubscribe/', $html);
+    }
+
+    public function test_test_mail_uses_branded_design_without_tracking_or_recipient_links(): void
+    {
+        $campaign = $this->campaign('special_event');
+        $html = (new CampaignTestMail($campaign, '<p>Maudhui ya majaribio</p>'))->render();
+
+        $this->assertStringContainsString('class="campaign-title"', $html);
+        $this->assertStringContainsString('TEST EMAIL', $html);
+        $this->assertStringContainsString('Maudhui ya majaribio', $html);
+        $this->assertStringNotContainsString('/email/open/', $html);
+        $this->assertStringNotContainsString('/email/unsubscribe/', $html);
+        $this->assertSame(0, $campaign->recipients()->count());
+    }
+
+    private function campaign(?string $templateType = null, array $overrides = []): EmailCampaign
+    {
+        $template = $templateType === null ? null : EmailCampaignTemplate::query()->create([
+            'name' => 'Template '.$templateType,
+            'slug' => 'template-'.$templateType,
+            'type' => $templateType,
+            'subject' => 'Heri ya Mwaka Mpya',
+            'content' => '<p>Maudhui ya kampeni</p>',
+            'is_active' => true,
+        ]);
+
+        return EmailCampaign::query()->create(array_merge([
+            'name' => 'Campaign',
+            'type' => EmailCampaign::TYPE_CUSTOM,
+            'template_id' => $template?->id,
+            'subject' => 'Heri ya Mwaka Mpya',
+            'content' => '<p>Maudhui ya kampeni</p>',
+            'recipient_scope' => EmailCampaign::RECIPIENT_SCOPE_SUBSCRIBED,
+            'status' => EmailCampaign::STATUS_DRAFT,
+        ], $overrides));
+    }
+}

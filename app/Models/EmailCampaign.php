@@ -179,6 +179,24 @@ class EmailCampaign extends Model
         return $this->type === self::TYPE_CUSTOM;
     }
 
+    /**
+     * The branded design is for general, announcement, newsletter and special campaigns.
+     * Unclassified custom campaigns use the general design.
+     */
+    public function customEmailPresentation(): ?string
+    {
+        if (! $this->isCustom()) {
+            return null;
+        }
+
+        return match ($this->template_id ? $this->template?->type : null) {
+            null, 'general', 'announcement' => 'announcement',
+            'newsletter' => 'newsletter',
+            'special_event' => 'special_event',
+            default => null,
+        };
+    }
+
     public function sendsToAllSubscribers(): bool
     {
         return $this->recipient_scope === self::RECIPIENT_SCOPE_SUBSCRIBED;
