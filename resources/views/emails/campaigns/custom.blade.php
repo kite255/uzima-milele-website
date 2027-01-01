@@ -1,3 +1,9 @@
+@php
+    $presentation = $campaign->customEmailPresentation();
+@endphp
+@if ($presentation !== null)
+    @include('emails.campaigns.branded')
+@else
 <!DOCTYPE html>
 <html lang="sw">
 
@@ -134,3 +140,4 @@
 </body>
 
 </html>
+@endif

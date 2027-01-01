@@ -41,10 +41,15 @@ class CustomCampaignMail extends Mailable
             $subscriber
         );
 
-        $renderedContent = $tracking->rewriteLinks(
-            $renderedContent,
-            $this->recipient
-        );
+        $isTestEmail = $this->campaign->customEmailPresentation() !== null
+            && ! $this->recipient->exists;
+
+        if (! $isTestEmail) {
+            $renderedContent = $tracking->rewriteLinks(
+                $renderedContent,
+                $this->recipient
+            );
+        }
 
         return $this
             ->subject($renderedSubject)
@@ -54,8 +59,9 @@ class CustomCampaignMail extends Mailable
                 'recipient' => $this->recipient,
                 'subscriber' => $subscriber,
                 'renderedContent' => $renderedContent,
+                'renderedSubject' => $renderedSubject,
                 'isPreview' => false,
-                'isTestEmail' => false,
+                'isTestEmail' => $isTestEmail,
             ]);
     }
 }
