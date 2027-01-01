@@ -45,6 +45,7 @@ class CampaignCloneService
                 'audience_filter_type' => $source->audience_filter_type,
                 'audience_filter_value' => $source->audience_filter_value,
                 'template_id' => $source->template_id,
+                'email_design' => $source->email_design,
                 'last_batch_sent_at' => null,
                 'created_by' => $createdBy,
             ]);
@@ -156,6 +157,7 @@ class CampaignCloneService
             'audience_filter_type' => null,
             'audience_filter_value' => null,
             'template_id' => $source->template_id,
+            'email_design' => $source->email_design,
             'last_batch_sent_at' => null,
             'created_by' => $createdBy,
         ]);

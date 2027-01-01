@@ -52,12 +52,19 @@ class EmailCampaign extends Model
         'audience_filter_type',
         'audience_filter_value',
         'template_id',
+        'email_design',
         'last_batch_sent_at',
         'created_by',
     ];
 
     protected static function booted(): void
     {
+        static::saving(function (EmailCampaign $campaign): void {
+            if (! $campaign->isCustom() && $campaign->email_design !== null) {
+                $campaign->email_design = null;
+            }
+        });
+
         static::created(function (EmailCampaign $campaign): void {
             app(CampaignAuditService::class)->record(
                 $campaign,
@@ -179,7 +186,17 @@ class EmailCampaign extends Model
         return $this->type === self::TYPE_CUSTOM;
     }
 
+    public static function emailDesignOptions(): array
+    {
+        return [
+            'announcement' => 'Taarifa za Jumla',
+            'newsletter' => 'Jarida la Uzima Milele',
+            'special_event' => 'Ujumbe Maalumu',
+        ];
+    }
+
     /**
+     * An explicit design takes precedence over the template category.
      * The branded design is for general, announcement, newsletter and special campaigns.
      * Unclassified custom campaigns use the neutral Ujumbe Maalumu design.
      */
@@ -187,6 +204,10 @@ class EmailCampaign extends Model
     {
         if (! $this->isCustom()) {
             return null;
+        }
+
+        if (array_key_exists((string) $this->email_design, self::emailDesignOptions())) {
+            return $this->email_design;
         }
 
         return match ($this->template_id ? $this->template?->type : null) {
