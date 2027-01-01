@@ -28,6 +28,10 @@ class CampaignPreviewService
                 'recipient' => null,
                 'subscriber' => null,
                 'renderedContent' => $renderedContent,
+                'renderedSubject' => $this->personalizationService->render(
+                    (string) $campaign->subject,
+                    $campaign
+                ),
                 'isPreview' => true,
             ])->render();
         }

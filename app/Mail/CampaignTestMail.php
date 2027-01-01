@@ -20,14 +20,22 @@ class CampaignTestMail extends Mailable
 
     public function build(): self
     {
+        $renderedSubject = $this->campaign->customEmailPresentation() !== null
+            ? app(\App\Services\Email\CampaignPersonalizationService::class)->render(
+                (string) $this->campaign->subject,
+                $this->campaign
+            )
+            : $this->campaign->subject;
+
         return $this
-            ->subject('[TEST] '.$this->campaign->subject)
+            ->subject('[TEST] '.$renderedSubject)
             ->view('emails.campaigns.custom')
             ->with([
                 'campaign' => $this->campaign,
                 'recipient' => null,
                 'subscriber' => null,
                 'renderedContent' => $this->renderedContent,
+                'renderedSubject' => $renderedSubject,
                 'isTestEmail' => true,
             ]);
     }

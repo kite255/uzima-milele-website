@@ -65,7 +65,7 @@ class EmailCampaignResource extends Resource
 
                 Forms\Components\Section::make('Taarifa za Kampeni')
                     ->description(
-                        'Tengeneza kampeni ya tafakari au ujumbe maalum.'
+                        'Tengeneza kampeni ya tafakari au ujumbe maalumu.'
                     )
                     ->schema([
                         Forms\Components\TextInput::make('name')
@@ -82,7 +82,7 @@ class EmailCampaignResource extends Resource
                                     'Tafakari',
 
                                 EmailCampaign::TYPE_CUSTOM =>
-                                    'Ujumbe Maalum',
+                                    'Ujumbe Maalumu',
                             ])
                             ->default(
                                 EmailCampaign::TYPE_DEVOTION
@@ -501,7 +501,7 @@ class EmailCampaignResource extends Resource
                                             'Tafakari',
 
                                         EmailCampaign::TYPE_CUSTOM =>
-                                            'Ujumbe Maalum',
+                                            'Ujumbe Maalumu',
 
                                         default =>
                                             $state,
@@ -902,7 +902,7 @@ class EmailCampaignResource extends Resource
                                     'Tafakari',
 
                                 EmailCampaign::TYPE_CUSTOM =>
-                                    'Ujumbe Maalum',
+                                    'Ujumbe Maalumu',
 
                                 default =>
                                     $state,
@@ -1164,7 +1164,7 @@ class EmailCampaignResource extends Resource
                             'Tafakari',
 
                         EmailCampaign::TYPE_CUSTOM =>
-                            'Ujumbe Maalum',
+                            'Ujumbe Maalumu',
                     ]),
 
                 Tables\Filters\SelectFilter::make(
