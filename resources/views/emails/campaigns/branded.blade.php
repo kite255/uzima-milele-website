@@ -95,23 +95,26 @@
                         </td>
                     </tr>
                     <tr>
-                        <td class="campaign-padding" align="center" bgcolor="#f7f9fa" style="padding:24px 32px;background:#f7f9fa;border-top:1px solid #E6E7E9;border-radius:0 0 10px 10px;font-family:Lato,Arial,Helvetica,sans-serif;color:#52636D;font-size:13px;line-height:1.6;">
-                            <p style="margin:0 0 4px;color:#0E3D4F;font-weight:700;font-size:16px;">Uzima Milele</p>
-                            <p style="margin:0 0 14px;">Mafundisho ya Biblia, afya na maisha ya kiroho kwa Kiswahili</p>
-                            <p style="margin:0 0 12px;">
+                        <td class="campaign-padding campaign-footer" align="center" bgcolor="#f7f9fa" style="padding:20px 32px;background:#f7f9fa;border-top:1px solid #E6E7E9;border-radius:0 0 10px 10px;font-family:Lato,Arial,Helvetica,sans-serif;color:#52636D;font-size:12px;line-height:1.6;">
+                            <table role="presentation" align="center" width="36" cellpadding="0" cellspacing="0" border="0" style="width:36px;">
+                                <tr>
+                                    <td bgcolor="#F4B122" style="height:2px;background:#F4B122;font-size:0;line-height:2px;">&nbsp;</td>
+                                </tr>
+                            </table>
+                            <p style="margin:8px 0 6px;color:#0E3D4F;font-weight:700;font-size:14px;">&copy; {{ now()->year }} Uzima Milele</p>
+                            <p style="margin:0 0 10px;">
                                 <a href="{{ url('/') }}" style="color:#076994;text-decoration:underline;">Tovuti</a>
                                 &nbsp;&middot;&nbsp;
                                 <a href="{{ route('privacy-policy') }}" style="color:#076994;text-decoration:underline;">Sera ya Faragha</a>
                             </p>
-                            <p style="margin:0;">Umeipokea barua pepe hii kwa sababu umejiandikisha kupokea taarifa kutoka Uzima Milele.</p>
+                            <p style="max-width:430px;margin:0 auto;">Umeipokea barua pepe hii kwa sababu umejiandikisha kupokea taarifa kutoka Uzima Milele.</p>
                             @if (isset($subscriber) && filled($subscriber?->unsubscribe_token))
-                                <p style="margin:12px 0 0;">
+                                <p style="margin:8px 0 0;">
                                     <a href="{{ route('email-subscribers.unsubscribe', $subscriber->unsubscribe_token) }}" style="color:#076994;text-decoration:underline;">Jiondoe / Unsubscribe</a>
                                     &nbsp;&middot;&nbsp;
                                     <a href="{{ route('email-subscribers.preferences', $subscriber->unsubscribe_token) }}" style="color:#076994;text-decoration:underline;">Badili mapendeleo / Manage preferences</a>
                                 </p>
                             @endif
-                            <p style="margin:14px 0 0;font-size:12px;">&copy; {{ now()->year }} Uzima Milele</p>
                         </td>
                     </tr>
                 </table>

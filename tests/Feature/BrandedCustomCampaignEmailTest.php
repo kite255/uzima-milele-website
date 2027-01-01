@@ -39,6 +39,9 @@ class BrandedCustomCampaignEmailTest extends TestCase
             $this->assertStringContainsString('Heri ya Mwaka Mpya', $html);
             $this->assertStringContainsString('Maudhui ya kampeni', $html);
             $this->assertStringContainsString(route('privacy-policy'), $html);
+            $this->assertStringContainsString('campaign-footer', $html);
+            $this->assertStringContainsString('&copy; '.now()->year.' Uzima Milele', $html);
+            $this->assertStringContainsString('Umeipokea barua pepe hii kwa sababu umejiandikisha', $html);
             $this->assertStringNotContainsString('/email/open/', $html);
             $this->assertStringNotContainsString('/email/unsubscribe/', $html);
         }
