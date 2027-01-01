@@ -22,7 +22,7 @@ class BrandedCustomCampaignEmailTest extends TestCase
             'general' => ['Taarifa', '#F7F9FA'],
             'announcement' => ['Taarifa', '#F7F9FA'],
             'newsletter' => ['Jarida la Uzima Milele', '#EEF7FB'],
-            'special_event' => ['Ujumbe Maalum', '#FFF8E8'],
+            'special_event' => ['Ujumbe Maalumu', '#FFF8E8'],
         ];
 
         foreach ($presentations as $type => [$label, $color]) {
@@ -36,6 +36,7 @@ class BrandedCustomCampaignEmailTest extends TestCase
             $this->assertStringContainsString('bgcolor="#0083CB"', $html);
             $this->assertStringContainsString('bgcolor="#F4B122"', $html);
             $this->assertStringContainsString('font-family:Lato,Arial,Helvetica,sans-serif', $html);
+            $this->assertStringContainsString('https://fonts.googleapis.com/css2?family=Lato:', $html);
             $this->assertStringContainsString('Heri ya Mwaka Mpya', $html);
             $this->assertStringContainsString('Maudhui ya kampeni', $html);
             $this->assertStringContainsString(route('privacy-policy'), $html);
@@ -51,7 +52,9 @@ class BrandedCustomCampaignEmailTest extends TestCase
     {
         $preview = app(CampaignPreviewService::class);
 
-        $this->assertStringContainsString('class="campaign-title"', $preview->render($this->campaign()));
+        $unclassifiedHtml = $preview->render($this->campaign());
+        $this->assertStringContainsString('class="campaign-title"', $unclassifiedHtml);
+        $this->assertStringContainsString('Ujumbe Maalumu', $unclassifiedHtml);
 
         foreach (['children_devotion', 'lesson_reminder'] as $type) {
             $campaign = $this->campaign($type);

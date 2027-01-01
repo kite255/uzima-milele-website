@@ -1,8 +1,9 @@
 @php
     $design = match ($presentation) {
         'newsletter' => ['label' => 'Jarida la Uzima Milele', 'background' => '#EEF7FB'],
-        'special_event' => ['label' => 'Ujumbe Maalum', 'background' => '#FFF8E8'],
-        default => ['label' => 'Taarifa', 'background' => '#F7F9FA'],
+        'special_event' => ['label' => 'Ujumbe Maalumu', 'background' => '#FFF8E8'],
+        'announcement' => ['label' => 'Taarifa', 'background' => '#F7F9FA'],
+        default => ['label' => 'Ujumbe Maalumu', 'background' => '#F7F9FA'],
     };
     $headline = $renderedSubject ?? $campaign->subject;
     $message = (string) ($renderedContent ?? $campaign->content);
@@ -19,6 +20,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>{{ $headline }} | Uzima Milele</title>
+    <!--[if !mso]><!-->
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;500;600;700;900&amp;display=swap" rel="stylesheet">
+    <!--<![endif]-->
+    <!--[if mso]>
+    <style>
+        body, table, td, div, p, h1, h2, h3, a { font-family: Arial, Helvetica, sans-serif !important; }
+    </style>
+    <![endif]-->
     <style>
         body { margin: 0; padding: 0; }
         table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }

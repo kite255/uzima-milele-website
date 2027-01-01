@@ -181,7 +181,7 @@ class EmailCampaign extends Model
 
     /**
      * The branded design is for general, announcement, newsletter and special campaigns.
-     * Unclassified custom campaigns use the general design.
+     * Unclassified custom campaigns use the neutral Ujumbe Maalumu design.
      */
     public function customEmailPresentation(): ?string
     {
@@ -190,7 +190,8 @@ class EmailCampaign extends Model
         }
 
         return match ($this->template_id ? $this->template?->type : null) {
-            null, 'general', 'announcement' => 'announcement',
+            null => 'custom',
+            'general', 'announcement' => 'announcement',
             'newsletter' => 'newsletter',
             'special_event' => 'special_event',
             default => null,
