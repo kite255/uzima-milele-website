@@ -19,6 +19,7 @@ class EmailCampaignCloneActionsTest extends TestCase
     {
         $source = EmailCampaign::query()->create([
             'name' => 'Original Campaign',
+            'email_design' => 'newsletter',
             'type' => EmailCampaign::TYPE_CUSTOM,
             'subject' => 'Original Subject',
             'content' => '<p>Original Content</p>',
@@ -47,6 +48,7 @@ class EmailCampaignCloneActionsTest extends TestCase
         $this->assertNotSame($source->id, $duplicate->id);
         $this->assertSame(EmailCampaign::STATUS_DRAFT, $duplicate->status);
         $this->assertSame($source->subject, $duplicate->subject);
+        $this->assertSame('newsletter', $duplicate->email_design);
         $this->assertSame($source->content, $duplicate->content);
         $this->assertSame($source->recipient_scope, $duplicate->recipient_scope);
         $this->assertSame($source->audience_filter_type, $duplicate->audience_filter_type);
@@ -120,6 +122,7 @@ class EmailCampaignCloneActionsTest extends TestCase
 
         $this->assertSame(EmailCampaign::STATUS_DRAFT, $resend->status);
         $this->assertSame($source->id, $resend->parent_campaign_id);
+        $this->assertSame('special_event', $resend->email_design);
         $this->assertSame(EmailCampaign::RECIPIENT_SCOPE_SELECTED, $resend->recipient_scope);
         $this->assertTrue($resend->targetSubscribers()->whereKey($unopened->id)->exists());
         $this->assertFalse($resend->targetSubscribers()->whereKey($opened->id)->exists());
@@ -159,6 +162,7 @@ class EmailCampaignCloneActionsTest extends TestCase
 
         $this->assertSame(EmailCampaign::STATUS_DRAFT, $retry->status);
         $this->assertSame($source->id, $retry->parent_campaign_id);
+        $this->assertSame('special_event', $retry->email_design);
         $this->assertSame(EmailCampaign::RECIPIENT_SCOPE_SELECTED, $retry->recipient_scope);
         $this->assertTrue($retry->targetSubscribers()->whereKey($failedSubscriber->id)->exists());
         $this->assertFalse($retry->targetSubscribers()->whereKey($sentSubscriber->id)->exists());
@@ -170,6 +174,7 @@ class EmailCampaignCloneActionsTest extends TestCase
     {
         return EmailCampaign::query()->create([
             'name' => 'Sent Source',
+            'email_design' => 'special_event',
             'type' => EmailCampaign::TYPE_CUSTOM,
             'subject' => 'Source Subject',
             'content' => '<p>Source Content</p>',
