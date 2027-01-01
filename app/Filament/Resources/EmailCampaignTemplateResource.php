@@ -69,7 +69,7 @@ class EmailCampaignTemplateResource extends Resource
                                 CampaignTemplateService::TYPE_NEWSLETTER => 'Newsletter',
                                 CampaignTemplateService::TYPE_ANNOUNCEMENT => 'Tangazo',
                                 CampaignTemplateService::TYPE_LESSON_REMINDER => 'Kikumbusho cha Somo',
-                                CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Tukio Maalum',
+                                CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Ujumbe Maalumu',
                                 CampaignTemplateService::TYPE_GENERAL => 'Jumla',
                             ])
                             ->required()
@@ -138,7 +138,7 @@ class EmailCampaignTemplateResource extends Resource
                             CampaignTemplateService::TYPE_NEWSLETTER => 'Newsletter',
                             CampaignTemplateService::TYPE_ANNOUNCEMENT => 'Tangazo',
                             CampaignTemplateService::TYPE_LESSON_REMINDER => 'Kikumbusho cha Somo',
-                            CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Tukio Maalum',
+                            CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Ujumbe Maalumu',
                             CampaignTemplateService::TYPE_GENERAL => 'Jumla',
                             default => $state,
                         }
@@ -174,7 +174,7 @@ class EmailCampaignTemplateResource extends Resource
                         CampaignTemplateService::TYPE_NEWSLETTER => 'Newsletter',
                         CampaignTemplateService::TYPE_ANNOUNCEMENT => 'Tangazo',
                         CampaignTemplateService::TYPE_LESSON_REMINDER => 'Kikumbusho cha Somo',
-                        CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Tukio Maalum',
+                        CampaignTemplateService::TYPE_SPECIAL_EVENT => 'Ujumbe Maalumu',
                         CampaignTemplateService::TYPE_GENERAL => 'Jumla',
                     ]),
 

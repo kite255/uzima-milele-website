@@ -72,6 +72,16 @@
 
         </div>
 
+    @elseif ($campaign->customEmailPresentation() !== null)
+
+        <iframe
+            title="Hakiki muonekano wa barua pepe"
+            sandbox=""
+            srcdoc="{{ app(\App\Services\Email\CampaignPreviewService::class)->render($campaign) }}"
+            class="w-full rounded-xl border border-gray-200 bg-white"
+            style="height:640px;"
+        ></iframe>
+
     @elseif ($campaign->isCustom())
 
         <div
