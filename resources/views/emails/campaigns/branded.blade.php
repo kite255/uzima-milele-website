@@ -1,8 +1,8 @@
 @php
     $design = match ($presentation) {
-        'newsletter' => ['label' => 'Jarida la Uzima Milele', 'accent' => '#0083CB', 'background' => '#EDF7FC'],
-        'special_event' => ['label' => 'Ujumbe Maalum', 'accent' => '#F4B122', 'background' => '#FFF8E8'],
-        default => ['label' => 'Taarifa', 'accent' => '#0083CB', 'background' => '#F1F6F8'],
+        'newsletter' => ['label' => 'Jarida la Uzima Milele', 'background' => '#EEF7FB'],
+        'special_event' => ['label' => 'Ujumbe Maalum', 'background' => '#FFF8E8'],
+        default => ['label' => 'Taarifa', 'background' => '#F7F9FA'],
     };
     $headline = $renderedSubject ?? $campaign->subject;
     $message = (string) ($renderedContent ?? $campaign->content);
@@ -17,7 +17,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $headline }}</title>
+    <meta name="color-scheme" content="light">
+    <title>{{ $headline }} | Uzima Milele</title>
     <style>
         body { margin: 0; padding: 0; }
         table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
@@ -27,7 +28,8 @@
         .campaign-content h1, .campaign-content h2, .campaign-content h3 { color: #0E3D4F; line-height: 1.3; margin: 22px 0 10px; }
         .campaign-content ul, .campaign-content ol { padding-left: 24px; margin: 0 0 16px; }
         .campaign-content li { margin-bottom: 6px; }
-        .campaign-content a { color: #076994; text-decoration: underline; }
+        .campaign-content a { color: #0083CB; text-decoration: underline; }
+        .campaign-content strong { color: #0E3D4F; font-weight: 700; }
         .campaign-content img { max-width: 100%; height: auto; }
         .campaign-content table { max-width: 100%; }
         @media only screen and (max-width: 480px) {
@@ -37,26 +39,38 @@
         }
     </style>
 </head>
-<body style="margin:0;padding:0;background:#F1F4F6;font-family:Arial,Helvetica,sans-serif;color:#263842;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F1F4F6" style="background:#F1F4F6;">
+<body style="margin:0;padding:0;background:#f3f5f6;font-family:Lato,Arial,Helvetica,sans-serif;color:#263842;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f3f5f6" style="background:#f3f5f6;">
         <tr>
             <td class="outer-padding" align="center" style="padding:24px 12px;">
                 <!--[if mso]><table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:620px;background:#FFFFFF;border:1px solid #E1E7EB;border-radius:12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:620px;background:#FFFFFF;border:1px solid #E6E7E9;border-radius:10px;">
                     <tr>
-                        <td class="campaign-padding" align="center" style="padding:16px 32px;background:#FFFFFF;border-bottom:1px solid #E1E7EB;border-radius:12px 12px 0 0;">
-                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
+                        <td class="campaign-padding" style="padding:12px 32px;background:#FFFFFF;border-radius:10px 10px 0 0;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                                 <tr>
-                                    <td valign="middle" style="padding-right:12px;">
-                                        <img src="{{ asset('logo.png') }}" alt="Uzima Milele" width="104" style="display:block;width:104px;max-width:100%;height:auto;border:0;">
+                                    <td align="left" valign="middle" style="padding-right:12px;">
+                                        <a href="{{ url('/') }}" style="display:inline-block;text-decoration:none;">
+                                            <img src="{{ asset('logo.png') }}" alt="Uzima Milele" width="115" style="display:block;width:115px;max-width:100%;height:auto;border:0;">
+                                        </a>
                                     </td>
-                                    <td valign="middle" align="left" style="font-size:19px;line-height:1.3;font-weight:700;color:#0E3D4F;">Uzima Milele</td>
+                                    <td align="right" valign="middle">
+                                        <table role="presentation" align="right" cellpadding="0" cellspacing="0" border="0">
+                                            <tr>
+                                                <td bgcolor="#F4B122" style="width:4px;background:#F4B122;border-radius:4px 0 0 4px;font-size:0;line-height:0;">&nbsp;</td>
+                                                <td bgcolor="#EEF7FB" style="padding:8px 12px;background:#EEF7FB;border:1px solid #D7EAF4;border-left:0;border-radius:0 6px 6px 0;color:#0E3D4F;font-family:Lato,Arial,Helvetica,sans-serif;font-weight:700;font-size:11px;line-height:1.4;text-align:left;">{{ $design['label'] }}</td>
+                                            </tr>
+                                        </table>
+                                    </td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
                     <tr>
-                        <td bgcolor="{{ $design['accent'] }}" style="height:4px;background:{{ $design['accent'] }};font-size:0;line-height:4px;">&nbsp;</td>
+                        <td bgcolor="#0083CB" style="height:4px;background:#0083CB;font-size:0;line-height:4px;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="#F4B122" style="height:1px;background:#F4B122;font-size:0;line-height:1px;">&nbsp;</td>
                     </tr>
                     @if (!empty($isTestEmail))
                         <tr>
@@ -67,12 +81,11 @@
                     @endif
                     <tr>
                         <td class="campaign-padding" bgcolor="{{ $design['background'] }}" style="padding:26px 32px;background:{{ $design['background'] }};">
-                            <p style="margin:0 0 8px;font-size:12px;line-height:1.5;font-weight:700;color:#076994;">{{ $design['label'] }}</p>
-                            <h1 class="campaign-title" style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#0E3D4F;font-size:28px;line-height:1.3;font-weight:700;word-wrap:break-word;">{{ $headline }}</h1>
+                            <h1 class="campaign-title" style="margin:0;font-family:Lato,Arial,Helvetica,sans-serif;color:#0E3D4F;font-size:28px;line-height:1.3;font-weight:700;word-wrap:break-word;">{{ $headline }}</h1>
                         </td>
                     </tr>
                     <tr>
-                        <td class="campaign-padding" style="padding:28px 32px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#263842;">
+                        <td class="campaign-padding" style="padding:28px 32px 32px;font-family:Lato,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#263842;">
                             @if ($firstName && !$hasGreeting)
                                 <p style="margin:0 0 16px;font-weight:700;color:#0E3D4F;">Habari {{ $firstName }},</p>
                             @endif
@@ -82,7 +95,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <td class="campaign-padding" align="center" bgcolor="#F5F7FA" style="padding:24px 32px;background:#F5F7FA;border-top:1px solid #E1E7EB;border-radius:0 0 12px 12px;font-family:Arial,Helvetica,sans-serif;color:#52636D;font-size:13px;line-height:1.6;">
+                        <td class="campaign-padding" align="center" bgcolor="#f7f9fa" style="padding:24px 32px;background:#f7f9fa;border-top:1px solid #E6E7E9;border-radius:0 0 10px 10px;font-family:Lato,Arial,Helvetica,sans-serif;color:#52636D;font-size:13px;line-height:1.6;">
                             <p style="margin:0 0 4px;color:#0E3D4F;font-weight:700;font-size:16px;">Uzima Milele</p>
                             <p style="margin:0 0 14px;">Mafundisho ya Biblia, afya na maisha ya kiroho kwa Kiswahili</p>
                             <p style="margin:0 0 12px;">

@@ -19,9 +19,9 @@ class BrandedCustomCampaignEmailTest extends TestCase
     public function test_requested_campaign_categories_render_the_branded_design(): void
     {
         $presentations = [
-            'general' => ['Taarifa', '#F1F6F8'],
-            'announcement' => ['Taarifa', '#F1F6F8'],
-            'newsletter' => ['Jarida la Uzima Milele', '#EDF7FC'],
+            'general' => ['Taarifa', '#F7F9FA'],
+            'announcement' => ['Taarifa', '#F7F9FA'],
+            'newsletter' => ['Jarida la Uzima Milele', '#EEF7FB'],
             'special_event' => ['Ujumbe Maalum', '#FFF8E8'],
         ];
 
@@ -32,6 +32,10 @@ class BrandedCustomCampaignEmailTest extends TestCase
             $this->assertStringContainsString('class="campaign-title"', $html);
             $this->assertStringContainsString($label, $html);
             $this->assertStringContainsString($color, $html);
+            $this->assertStringContainsString(asset('logo.png'), $html);
+            $this->assertStringContainsString('bgcolor="#0083CB"', $html);
+            $this->assertStringContainsString('bgcolor="#F4B122"', $html);
+            $this->assertStringContainsString('font-family:Lato,Arial,Helvetica,sans-serif', $html);
             $this->assertStringContainsString('Heri ya Mwaka Mpya', $html);
             $this->assertStringContainsString('Maudhui ya kampeni', $html);
             $this->assertStringContainsString(route('privacy-policy'), $html);
